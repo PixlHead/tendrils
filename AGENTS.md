@@ -46,6 +46,8 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `setup.sh` | First-time setup, safe to repeat |
 | `try.sh` | Halo only: tries a branch and saves a report |
 | `deploy.sh` | **The only way to deploy**: test, plan, back up, start, verify |
+| `mod/` | The Tendrils mod: Java 21, built with Gradle |
+| `ci/` | Cloud tests with real servers, a real client and a real database. See `ci/README.md` |
 | `check.py` | Read-only check of the running network |
 | `backup.sh` | Backs up worlds without stopping servers |
 | `tests/` | Unit tests for the planner and the core check |
@@ -85,7 +87,7 @@ real ATM10, or that R1 is met. Say "passed in the cloud, needs a Halo check".
 
 **Cloud rules**
 - Don't run `setup.sh`, `deploy.sh` or `backup.sh`. `python3 -m unittest discover -s tests` is fine.
-- Never ask for, create or commit `.env`, `proxy/forwarding.secret`, account details or world data.
+- Never ask for, create or commit `.env`, `proxy/forwarding.secret`, `secrets/`, account details or world data.
 - Test with a small stack in `ci/`: two bare NeoForge servers with only the mods the test
   needs, small heaps, and a database. Not the ATM10 pack. It is separate from `base.yml`
   and may ignore R1, because it is never deployed.
@@ -175,6 +177,9 @@ A NeoForge 21.1.268 / Java 21 mod with the ID `tendrils` (display name Tendrils)
 under a fixed file name. Include server roles (hub or home), home ownership by
 player UUID, and the transfer protocol below. Never block the main game thread on the
 database: use a worker thread, and hand results back on the main thread.
+A server learns who it is from its environment (`TENDRILS_*`, written by `plan.py` and
+`base.yml`), and won't start without it. The server named `hub` is the hub, the rest are homes.
+
 The mod is required on the client: players install `tendrils.jar` from day one.
 
 It also checks versions. On join, compare the player's ATM10 and Tendrils versions with
@@ -239,6 +244,18 @@ the two disagree, and that is where items get duplicated.
 4. Only remove an ID after both worlds have saved with it.
 5. If the two can't be reconciled, freeze that link, log it, and tell the owner.
    Don't guess.
+
+How `mod/.../transfer` does this:
+
+- Changes and IDs must be in the same file (`tendrils_ledger.dat`), or a crash between two
+  files can separate them. WP7 needs its item buffer in that file too.
+- Every world save has a number. The database keeps the newest one, and the world keeps the
+  newest one that the database confirmed. That's how a restored backup is noticed.
+- After a database error, the server throws away what was in flight and compares everything
+  again, exactly like after a restart.
+- A source may have sent more than it has after a crash. For numbers such as power, that
+  becomes a debt which is paid first. Items can't do that: `retake` must return false,
+  which freezes the link.
 
 ## Known traps
 

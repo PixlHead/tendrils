@@ -25,3 +25,22 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
       Pass: no disconnects.
 - [ ] **Load.** While a script loads terrain in the hub, run `./check.py` and watch the tick
       time in `home-1`. Pass: `PASS`, and `home-1` keeps its normal tick time.
+
+## WP3 Mod foundation
+
+Passed in the cloud, needs a real check. The cloud used bare NeoForge servers without ATM10.
+
+- [ ] **Loads in ATM10.** Run `./try.sh dev`.
+      Pass: `PASS`, and `./check.py` says `has the current tendrils.jar` for every server.
+- [ ] **Database.** In the same `./check.py` output, look at `db`.
+      Pass: running, healthy, on the system CPUs, and not exposed outside Docker.
+- [ ] **Right versions.** Join with ATM10 8.8 and `tendrils.jar` in your `mods` folder.
+      Pass: you get in. If it says your ATM10 version is unknown, send the agent the name and
+      contents of the Better Compatibility Checker file in your `config` folder: the cloud
+      tests used a stand-in for that file.
+- [ ] **Mod missing.** Take `tendrils.jar` out of your `mods` folder and join.
+      Pass: a message says Tendrils is missing and how to fix it. Put the jar back.
+- [ ] **Wrong ATM10 version.** Join with another ATM10 version, for example 8.7, and the jar.
+      Pass: the message shows both versions. A general NeoForge "incompatible" message is a fail.
+- [ ] **Transfers.** Run `docker compose exec hub rcon-cli tendrils status`, then the same for `home-1`.
+      Pass: both say `Transfers: READY`.
