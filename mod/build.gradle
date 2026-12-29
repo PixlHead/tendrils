@@ -10,5 +10,21 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
     version = neo_version
     mods { tendrils { sourceSet sourceSets.main } }
+    runs {
+        // Used by ci/: they load no source sets, only the jars in each run's mods/ folder.
+        ciServer { server(); loadedMods = []; gameDirectory = file('build/run/ciServer') }
+        ciClient { client(); loadedMods = []; gameDirectory = file('build/run/ciClient') }
+    }
+}
+repositories { mavenCentral() }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+test {
+    useJUnitPlatform()
+    maxHeapSize = '1G'
+    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
