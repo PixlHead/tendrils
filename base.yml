@@ -1,0 +1,59 @@
+# Shared settings for every ATM10 server. compose.yaml (written by plan.py) extends this.
+# The game servers run with online-mode off and trust the proxy,
+# so NEVER add "ports:" to one of them.
+services:
+  atm10:
+    image: itzg/minecraft-server:java21
+    restart: unless-stopped
+    stop_grace_period: 3m          # time to save the world before Docker kills it
+    tty: true
+    stdin_open: true
+    healthcheck:
+      start_period: 20m            # first boot is slow
+    environment:
+      EULA: "${EULA:?Run ./setup.sh first}"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "${NEOFORGE_VERSION}"
+      GENERIC_PACK: "/pack/${SERVER_PACK}"
+      # Shipped in ATM10, but listed as incompatible by Proxy Compatible Forge.
+      GENERIC_PACKS_DISABLE_MODS: "*etter*ompatibility*hecker*.jar"
+      # Lets NeoForge accept players from Velocity.
+      MODRINTH_PROJECTS: "proxy-compatible-forge"
+      SYNC_SKIP_NEWER_IN_DESTINATION: "false"
+      UID: "${HOST_UID}"
+      GID: "${HOST_GID}"
+      TZ: "${TZ:-UTC}"
+      USE_AIKAR_FLAGS: "true"
+      ONLINE_MODE: "false"         # the proxy checks accounts instead
+      ENFORCE_SECURE_PROFILE: "false"
+      ALLOW_FLIGHT: "true"
+      MAX_TICK_TIME: "180000"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "5"
+    volumes:
+      - ./pack:/pack:ro
+      - ./shared/config:/config:ro
+      - ./shared/mods:/mods:ro     # your own mod jars go here
+
+  velocity:
+    image: itzg/mc-proxy:java25    # Velocity 4 needs Java 25
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:25565:25565"
+    environment:
+      TYPE: VELOCITY
+      VELOCITY_VERSION: "${VELOCITY_VERSION}"
+      MEMORY: 1G
+      PUID: "${HOST_UID}"
+      PGID: "${HOST_GID}"
+      SYNC_SKIP_NEWER_IN_DESTINATION: "false"
+      # Velocity's default limits are too small for a pack with ~470 mods.
+      JVM_OPTS: >-
+        -Dvelocity.max-known-packs=1024
+        -Dvelocity.max-clientside-plugin-channels=8192
+        -Dvelocity.max-plugin-message-payload-size=8388608
+    volumes:
+      - ./proxy/velocity.toml:/config/velocity.toml:ro
+      - ./proxy/forwarding.secret:/config/forwarding.secret:ro
+      - ./data/proxy:/server

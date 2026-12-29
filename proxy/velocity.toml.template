@@ -1,0 +1,37 @@
+# plan.py turns this into proxy/velocity.toml. Edit this file, not that one.
+config-version = "2.9"
+bind = "0.0.0.0:25565"
+motd = "<gold>Tendrils</gold> <gray>ATM10</gray>"
+show-max-players = 20
+online-mode = true
+force-key-authentication = true
+prevent-client-proxy-connections = false
+player-info-forwarding-mode = "modern"
+forwarding-secret-file = "forwarding.secret"
+announce-forge = true
+kick-existing-players = false
+
+[ping-passthrough]
+version = false
+players = false
+description = false
+favicon = false
+modinfo = true
+
+# Names on the left are what players type after /server
+[servers]
+@SERVERS@
+# Where new connections go, and where players land if a server stops.
+try = ["hub"]
+
+[forced-hosts]
+
+[advanced]
+connection-timeout = 10000
+# ATM10 joins and switches can be slow, so wait 2 minutes instead of 30 seconds.
+read-timeout = 120000
+failover-on-unexpected-server-disconnect = true
+log-player-connections = true
+
+[query]
+enabled = false

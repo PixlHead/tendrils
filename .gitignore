@@ -1,0 +1,13 @@
+data/
+backups/
+.env
+proxy/forwarding.secret
+proxy/velocity.toml
+shared/config/
+compose.yaml
+cpu-plan.json
+pack/*.zip
+__pycache__/
+reports/
+.gradle/
+build/

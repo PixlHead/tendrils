@@ -1,0 +1,59 @@
+# Tendrils
+
+A private ATM10 world for every player, joined by one shared hub.
+
+One Velocity proxy, one shared hub, and a separate ATM10 server for each player.
+**Every server gets its own physical CPU cores, which no other server can use.**
+
+Building this with a cloud coding agent? Start with `KICKOFF.md`.
+
+## Start
+
+You need Linux, Docker Engine with the Compose plugin, and Python 3.9 or newer.
+
+1. Download `ServerFiles-8.8.zip` from ATM10's CurseForge page and put it in `pack/`.
+2. Run `./setup.sh`. It shows which cores each server gets.
+3. Run `./deploy.sh`. The first boot is slow.
+4. Run `./check.py` any time to check the running network.
+
+To see progress: `docker compose logs -f hub home-1`
+
+## Cores and memory
+
+On a 16-core Ryzen AI Halo, the default of 2 cores per server fits the hub and
+6 homes, with 2 cores left for the proxy and Linux. That needs about 96 GB.
+Setup refuses to continue if cores or memory don't fit.
+
+If Linux sees far less than 128 GB (`free -h`), lower the GPU's share in the BIOS.
+
+## Add a home
+
+Add a line such as `home-2  10` to the end of `instances.conf`, then run `./deploy.sh`.
+
+## Join
+
+Use ATM10 8.8, the same version as the server. Add this machine's IP address in
+Multiplayer. You arrive in the hub. Type `/server home-1`, then `/server hub`.
+
+To become an operator, do this while you're online on that server:
+
+    docker compose exec hub rcon-cli op YourName
+
+Switch 20 times to test it. Inventories are **not** shared yet.
+
+## If it doesn't work
+
+| What you see | What to do |
+|---|---|
+| Kicked with a mod or channel mismatch | Client and server are on different ATM10 versions |
+| `Unable to verify player details` | Run `./deploy.sh`, then `docker compose restart` |
+| `too many known packs`, or a limit error in the proxy log | Raise the matching number in `base.yml` |
+| Kicked with a timeout while switching | Raise `read-timeout` in `proxy/velocity.toml.template` |
+| `Permission denied` in the logs (Fedora and similar) | SELinux: add `:z` to the volumes in `base.yml` and `plan.py` |
+| Velocity 4.4.1 won't download or misbehaves | Set `VELOCITY_VERSION=4.3.1` in `.env` |
+
+## Safety
+
+- Don't open port 25565 on your router yet. Anyone could join and enter any home.
+- Backups go to `backups/` on the same disk. Copy them somewhere else too.
+- `docker compose down` stops everything and keeps your worlds.

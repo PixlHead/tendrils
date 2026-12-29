@@ -1,0 +1,18 @@
+# setup.sh turns this into shared/config/proxy-compatible-forge.toml
+[forwarding]
+enabled = true
+mode = "MODERN"
+secret = "@SECRET@"
+approvedProxyHosts = []
+
+[crossStitch]
+enabled = true
+forceWrappedArguments = []
+forceWrapVanillaArguments = false
+
+[debug]
+enabled = false
+disabledMixins = []
+
+[advanced]
+modernForwardingVersion = "NO_OVERRIDE"
