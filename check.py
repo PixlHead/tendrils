@@ -24,9 +24,9 @@ def docker(*args):
     return r.stdout
 
 
-def java_pid(container):
+def main_pid(container, program="java"):
     rows = docker("top", container, "-eo", "pid,comm").splitlines()[1:]
-    return next((int(r.split()[0]) for r in rows if r.split()[1:] == ["java"]), None)
+    return next((int(r.split()[0]) for r in rows if r.split()[1:] == [program]), None)
 
 
 def game_thread_cpus(pid, seconds=3.0, proc="/proc"):
@@ -55,7 +55,8 @@ def main():
     plan = json.loads((HERE / "cpu-plan.json").read_text())
     secret = (HERE / "proxy/forwarding.secret").read_text()
     allowed = {}
-    for name in ("proxy", *plan["servers"]):
+    system = ("proxy", "db")
+    for name in (*system, *plan["servers"]):
         print(name)
         cid = docker("compose", "ps", "-q", name).strip()
         if not report(bool(cid), "running", "not running"):
@@ -63,9 +64,10 @@ def main():
         info = json.loads(docker("inspect", cid))[0]
         health = info["State"].get("Health", {}).get("Status")
         report(health == "healthy", "healthy", f"health is '{health}' (normal on first boot)")
-        want = plan["system"] if name == "proxy" else plan["servers"][name]
-        pid = java_pid(cid)
-        if not report(pid is not None, "Java is running", "no Java process yet"):
+        want = plan["system"] if name in system else plan["servers"][name]
+        program = "mariadbd" if name == "db" else "java"
+        pid = main_pid(cid, program)
+        if not report(pid is not None, f"{program} is running", f"no {program} process yet"):
             continue
         try:
             status = Path(f"/proc/{pid}/status").read_text()
@@ -73,7 +75,10 @@ def main():
             report(actual == want, f"kernel limits it to CPUs {','.join(map(str, actual))}",
                    f"kernel allows CPUs {actual}, the plan says {want}: run ./deploy.sh")
             allowed[name] = actual
-            if name == "proxy":
+            if name != "proxy":
+                report(not any((info["NetworkSettings"].get("Ports") or {}).values()),
+                       "not exposed outside Docker", "has a published port: remove it now")
+            if name in system:
                 continue
             seen = game_thread_cpus(pid)
             report(seen is not None and seen <= set(want),
@@ -94,8 +99,9 @@ def main():
         props = data / "server.properties"
         report(props.exists() and "online-mode=false" in props.read_text().splitlines(),
                "online-mode is off", "online-mode should be false")
-        report(not any((info["NetworkSettings"].get("Ports") or {}).values()),
-               "not exposed outside Docker", "has a published port: remove it now")
+        ours, theirs = HERE / "shared/mods/tendrils.jar", data / "mods/tendrils.jar"
+        report(theirs.exists() and ours.read_bytes() == theirs.read_bytes(),
+               "has the current tendrils.jar", "tendrils.jar is missing or old: run ./deploy.sh")
     print("CPU isolation")
     missing = sorted(set(plan["servers"]) - set(allowed))
     cores = read_cores()

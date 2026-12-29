@@ -118,6 +118,16 @@ def check_memory(instances, meminfo="/proc/meminfo"):
     return need, total
 
 
+def pack_version(env):
+    """'ServerFiles-8.8.zip' -> '8.8'. The mod refuses players with another version."""
+    name = env.get("SERVER_PACK", "")
+    match = re.fullmatch(r"ServerFiles-(\d[\w.]*)\.zip", name)
+    if not match:
+        raise PlanError(f"SERVER_PACK in .env is '{name}', but should look like ServerFiles-8.8.zip. "
+                        f"The version in it is compared with every player's version.")
+    return match[1]
+
+
 def join(cpus):
     return ",".join(map(str, cpus))
 
@@ -132,7 +142,7 @@ def shared_hash(shared):
     return digest.hexdigest()[:16]
 
 
-def render(instances, system, plan, template, shared=""):
+def render(instances, system, plan, template, shared="", pack=""):
     velocity = template.replace(
         "@SERVERS@", "\n".join(f'{name} = "{name}:25565"' for name in instances))
     digest = hashlib.sha256(velocity.encode()).hexdigest()[:16]
@@ -141,10 +151,12 @@ def render(instances, system, plan, template, shared=""):
            "  proxy:", "    extends: {file: base.yml, service: velocity}",
            f'    cpuset: "{join(system)}"',
            "    environment:", f'      CONFIG_HASH: "{digest}"   # restarts the proxy on changes']
+    out += ["  db:", "    extends: {file: base.yml, service: mariadb}", f'    cpuset: "{join(system)}"']
     for name, heap in instances.items():
         out += [f"  {name}:", "    extends: {file: base.yml, service: atm10}",
                 f'    cpuset: "{join(plan[name])}"   # used by no other server',
                 "    environment:", f'      MEMORY: "{heap}G"', f'      MOTD: "Tendrils {name}"',
+                f'      TENDRILS_SERVER: "{name}"', f'      TENDRILS_PACK_VERSION: "{pack}"',
                 f'      SHARED_HASH: "{shared}"   # restarts the server when mods or config change',
                 "    volumes:", f"      - ./data/{name}:/data"]
     return "\n".join(out) + "\n", velocity
@@ -165,7 +177,7 @@ def main():
     need, total = check_memory(instances, args.meminfo)
     compose, velocity = render(instances, system, plan,
                                (HERE / "proxy/velocity.toml.template").read_text(),
-                               shared_hash(HERE / "shared"))
+                               shared_hash(HERE / "shared"), pack_version(env))
     print(f"{'server':<14}{'heap':>6}  CPU threads (whole physical cores)")
     print(f"{'proxy, system':<14}{'':>6}  {join(system)}")
     for name, heap in instances.items():
@@ -176,7 +188,7 @@ def main():
     (HERE / "compose.yaml").write_text(compose)
     (HERE / "proxy/velocity.toml").write_text(velocity)
     (HERE / "cpu-plan.json").write_text(json.dumps({"system": system, "servers": plan}, indent=2) + "\n")
-    for name in ("proxy", *instances):      # or Docker creates them owned by root
+    for name in ("proxy", "db", *instances):      # or Docker creates them owned by root
         (HERE / "data" / name).mkdir(parents=True, exist_ok=True)
 
 

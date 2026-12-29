@@ -30,6 +30,13 @@ if [ ! -s proxy/forwarding.secret ]; then
   secret=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
   printf '%s' "$secret" > proxy/forwarding.secret
 fi
+mkdir -p secrets
+if [ ! -s secrets/db.password ]; then
+  # Once the database exists, a new password would lock the servers out of it.
+  [ ! -d data/db/mysql ] || fail "secrets/db.password is missing, but the database exists. Restore that file."
+  secret=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+  printf '%s' "$secret" > secrets/db.password
+fi
 mkdir -p shared/config
 sed "s|@SECRET@|$(cat proxy/forwarding.secret)|" \
   shared/proxy-compatible-forge.toml.template > shared/config/proxy-compatible-forge.toml

@@ -134,6 +134,16 @@ public final class TransferEngine {
         if (status == Status.READY) reportSave();
     }
 
+    /** Reports the newest save without waiting for the next tick. For shutting down. */
+    public void reportIfReady() {
+        if (status == Status.READY) reportSave();
+    }
+
+    /** True if nothing is left to report, or it can't be reported now. The next start then does it. */
+    public boolean idle() {
+        return status != Status.READY || (!busyReporting && reportedEpoch == durable.epoch);
+    }
+
     /** The owner accepts a frozen link as it is. Anything unfinished on it is written off. */
     public void resetLink(String link) {
         listener.alert("The owner reset link " + link + ". Unfinished transfers on it are written off.");

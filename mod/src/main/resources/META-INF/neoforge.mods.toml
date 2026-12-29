@@ -3,8 +3,11 @@ loaderVersion = "[1,)"
 license = "All Rights Reserved"
 [[mods]]
 modId = "tendrils"
-version = "${file.jarVersion}"
+version = "${version}"
 displayName = "Tendrils"
+[[mixins]]
+config = "tendrils.mixins.json"
+
 [[dependencies.tendrils]]
 modId = "neoforge"
 type = "required"

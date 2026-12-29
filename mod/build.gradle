@@ -7,8 +7,18 @@ group = 'dev.tendrils'
 base { archivesName = 'tendrils' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+sourceSets {
+    // The test driver in ci/. It's a separate mod in a separate jar, and never deployed.
+    ciDriver {
+        java.srcDirs = ['../ci/driver/java']
+        resources.srcDirs = ['../ci/driver/resources']
+        compileClasspath += sourceSets.main.output
+    }
+}
+
 neoForge {
     version = neo_version
+    addModdingDependenciesTo(sourceSets.ciDriver)
     mods { tendrils { sourceSet sourceSets.main } }
     runs {
         // Used by ci/: they load no source sets, only the jars in each run's mods/ folder.
@@ -18,11 +28,23 @@ neoForge {
 }
 repositories { mavenCentral() }
 dependencies {
+    // Packed inside the mod's jar. Its optional extras (cloud logins, Windows logins) aren't needed.
+    jarJar(implementation('org.mariadb.jdbc:mariadb-java-client:3.5.11')) { transitive = false }
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+processResources {
+    inputs.property 'version', version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}
+tasks.register('ciDriverJar', Jar) {
+    from sourceSets.ciDriver.output
+    archiveFileName = 'tendrils-ci-driver.jar'
+    destinationDirectory = layout.buildDirectory.dir('ci')
+}
 test {
+    outputs.upToDateWhen { false }          // it depends on a database that Gradle can't see
     useJUnitPlatform()
     maxHeapSize = '1G'
     testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }

@@ -17,6 +17,14 @@ if [ $# -eq 0 ]; then
 else
   names=("$@")
 fi
+if [ $# -eq 0 ] && [ -n "$(docker compose ps -q --status running db)" ]; then
+  out="backups/db-$stamp.sql.gz"
+  docker compose exec -T db sh -c \
+    'exec mariadb-dump -utendrils -p"$(cat /run/tendrils/db.password)" --single-transaction tendrils' | gzip > "$out.partial"
+  gzip -t "$out.partial"
+  mv "$out.partial" "$out"
+  echo "database: $out"
+fi
 for name in "${names[@]}"; do
   if ! compgen -G "data/$name/*/level.dat" >/dev/null; then
     echo "$name: no world yet, skipped"; continue
