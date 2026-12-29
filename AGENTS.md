@@ -33,7 +33,8 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 - **R4. No lost or duplicated items.** See "Transfer protocol".
 - **R5. Game servers are never reachable directly.** They trust whoever
   connects. No `ports:` on them, ever.
-- **R6. One version everywhere.** All servers and players use the same ATM10 version.
+- **R6. One version everywhere.** All servers and players use the same ATM10 version,
+  and the same `tendrils.jar`. Players install the jar from day one.
 
 ## Current state
 
@@ -48,6 +49,7 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `check.py` | Read-only check of the running network |
 | `backup.sh` | Backs up worlds without stopping servers |
 | `tests/` | Unit tests for the planner and the core check |
+| `HALO_CHECKS.md` | Everything the owner still has to test on the Halo |
 
 The scripts were tested with simulated CPUs and a simulated Docker.
 **The real containers have never been started.** Treat WP0 as unproven.
@@ -100,8 +102,11 @@ real ATM10, or that R1 is met. Say "passed in the cloud, needs a Halo check".
 4. Put the built mod in the branch as `shared/mods/tendrils.jar`, always with that name.
    The Halo doesn't build anything. Servers restart when that file changes.
 5. At the end of a wave, stop. Give the owner a short checklist: what changed, what to try
-   in the game, and what a pass looks like. Then wait for the Halo report.
+   in the game, and what a pass looks like. Then wait for the Halo report, unless the
+   owner has said to carry on without it.
 6. A package is finished only when its Halo check passes too. If it fails, fix that first.
+   Until the owner's checks happen, a package may build on others that passed in the cloud.
+   Add every open check to `HALO_CHECKS.md`: the steps, what a pass looks like, and the package.
 7. If the same step fails three times, stop and report what you tried.
 
 ### On the Halo
@@ -170,9 +175,16 @@ A NeoForge 21.1.268 / Java 21 mod with the ID `tendrils` (display name Tendrils)
 under a fixed file name. Include server roles (hub or home), home ownership by
 player UUID, and the transfer protocol below. Never block the main game thread on the
 database: use a worker thread, and hand results back on the main thread.
-Until WP7 it must be optional on the client.
+The mod is required on the client: players install `tendrils.jar` from day one.
 
-Done when the protocol passes automated crash tests at every step.
+It also checks versions. On join, compare the player's ATM10 and Tendrils versions with
+the server's. The client can read the pack version from Better Compatibility Checker,
+which stays enabled on clients. The server's version comes from config, because that mod is
+disabled on servers. On a mismatch, disconnect with a message that shows both versions and
+how to fix it.
+
+Done when the protocol passes automated crash tests at every step, and a player with the
+wrong version is refused with that message.
 
 ### WP4 Hub world
 A void world with a protected spawn, first-join handling and respawns. Block every way
@@ -202,7 +214,6 @@ A Link Block that joins the home's ME network and keeps chosen items stocked, an
 in the hub that acts as ME storage. AE2 expects instant answers
 (`MEStorage.extract` returns immediately), so the hub must serve from a local buffer
 and never wait for the home. Link by owner UUID, never by coordinates.
-**From here on, players must install the mod too.** Tell the owner before starting.
 
 Done when 10,000 random transfers with random server kills lose and duplicate nothing.
 
@@ -234,7 +245,7 @@ the two disagree, and that is where items get duplicated.
 - AE2 wireless terminals store only a dimension and coordinates. If two homes have an
   access point in the same place, a visitor's terminal can open the wrong network.
   Don't hand out template worlds with prebuilt AE2.
-- Better Compatibility Checker ships in ATM10 but breaks with the proxy. It's disabled.
+- Better Compatibility Checker ships in ATM10 but breaks with the proxy. It's disabled on servers.
 - Docker's published ports can bypass `ufw`. Don't rely on `ufw` to hide the proxy.
 - Quest progress stays on each server.
 - Removing a line from `instances.conf` stops that server but keeps `data/<name>`.
