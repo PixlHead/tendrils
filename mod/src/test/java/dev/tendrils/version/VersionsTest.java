@@ -34,13 +34,19 @@ class VersionsTest {
     }
 
     @Test
-    void readsBothCheckerFormats(@TempDir Path dir) throws Exception {
-        assertEquals("", Versions.readPack(dir));
-        Path config = Files.createDirectory(dir.resolve("config"));
-        Files.writeString(config.resolve("bcc.json"), "{\n  \"modpackName\": \"ATM10\",\n  \"modpackVersion\": \"8.6\"\n}");
-        assertEquals("8.6", Versions.readPack(dir));
-        Files.writeString(config.resolve("bcc-common.toml"),
-                "#The modpack version\n[general]\n\tmodpackName = \"All the Mods 10\"\n\tmodpackVersion = \"8.8\"\n");
-        assertEquals("8.8", Versions.readPack(dir));
+    void readsWhatTheCheckerReads(@TempDir Path config) throws Exception {
+        assertEquals("", Versions.readPack(config));
+        String toml = "#General settings\n[general]\n\t#The version of the modpack\n\tmodpackVersion = \"%s\"\n\tuseMetadata = %s\n";
+        Files.writeString(config.resolve("bcc-common.toml"), toml.formatted("8.8", false));
+        assertEquals("8.8", Versions.readPack(config));
+        Files.writeString(config.resolve("bcc-common.toml"), toml.formatted("CHANGE_ME", false));
+        assertEquals("", Versions.readPack(config));
+
+        Files.writeString(config.resolve("metadata.json"), "{\"name\": \"ATM10\", \"version\": {\"id\": 1, \"name\": \"8.7\"}}");
+        assertEquals("", Versions.readPack(config), "metadata.json only counts if it's switched on");
+        Files.writeString(config.resolve("bcc-common.toml"), toml.formatted("8.8", true));
+        assertEquals("8.7", Versions.readPack(config));
+        Files.writeString(config.resolve("metadata.json"), "broken");
+        assertEquals("", Versions.readPack(config));
     }
 }

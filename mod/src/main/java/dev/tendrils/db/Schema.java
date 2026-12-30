@@ -18,6 +18,14 @@ final class Schema {
             server VARCHAR(64) PRIMARY KEY,
             owner CHAR(36) NOT NULL UNIQUE
         )""",
+        // Who may enter an owner's home. Without an end it's trust, with one it's an invitation.
+        """
+        CREATE TABLE IF NOT EXISTS guests (
+            owner CHAR(36) NOT NULL,
+            guest CHAR(36) NOT NULL,
+            ends_at DATETIME NULL,
+            PRIMARY KEY (owner, guest)
+        )""",
         """
         CREATE TABLE IF NOT EXISTS players (
             id CHAR(36) PRIMARY KEY,

@@ -39,13 +39,29 @@ Every player needs two things, or the server refuses them and says why:
   Give everyone the new file whenever it changes.
 
 Add this machine's IP address in
-Multiplayer. You arrive in the hub. Type `/server home-1`, then `/server hub`.
+Multiplayer. You arrive in the hub.
+
+Give each player their home once. They must have joined the hub before:
+
+    docker compose exec hub rcon-cli tendrils home assign home-1 TheirName
 
 To become an operator, do this while you're online on that server:
 
     docker compose exec hub rcon-cli op YourName
 
-Switch 20 times to test it. Inventories are **not** shared yet.
+| Command | What it does |
+|---|---|
+| `/home` | Go to your own world |
+| `/hub` | Go back to the hub |
+| `/visit <player>` | Visit someone who invited or trusts you |
+| `/home invite <player>` | Let someone in for an hour |
+| `/home trust <player>` | Let someone in at any time, also when you're away |
+| `/home untrust <player>` | Take that back. If they're visiting, they go to the hub |
+| `/home guests` | See who can come in |
+| `/home spot` | Visitors arrive where you're standing |
+
+Guests can build and open chests like you can, so only let in people you trust.
+Test it by switching 20 times. Inventories are **not** shared yet.
 
 ## The hub
 
@@ -77,7 +93,8 @@ instead of guessing. `tendrils status` in a server's console shows why.
 
 ## Safety
 
-- Don't open port 25565 on your router yet. Anyone could join and enter any home.
+- Don't open port 25565 on your router yet. Homes refuse strangers, but that hasn't been tested on
+  the real network.
 - Keep `secrets/` and `proxy/forwarding.secret` private, and never commit them.
 - Backups go to `backups/` on the same disk. Copy them somewhere else too.
 - `docker compose down` stops everything and keeps your worlds.

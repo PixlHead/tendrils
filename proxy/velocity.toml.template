@@ -18,7 +18,7 @@ description = false
 favicon = false
 modinfo = true
 
-# Names on the left are what players type after /server
+# The mod uses the names on the left. Players can't: the Tendrils plugin removes /server.
 [servers]
 @SERVERS@
 # Where new connections go, and where players land if a server stops.
@@ -31,6 +31,8 @@ connection-timeout = 10000
 # ATM10 joins and switches can be slow, so wait 2 minutes instead of 30 seconds.
 read-timeout = 120000
 failover-on-unexpected-server-disconnect = true
+# The Tendrils mod uses this for /home, /visit and /hub. Only servers can send these, not players.
+bungee-plugin-message-channel = true
 log-player-connections = true
 
 [query]

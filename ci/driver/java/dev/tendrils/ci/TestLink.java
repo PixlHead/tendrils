@@ -2,10 +2,13 @@ package dev.tendrils.ci;
 
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.tendrils.server.TendrilsServer;
 import dev.tendrils.transfer.BalanceEndpoint;
 import dev.tendrils.transfer.WorldLedger;
+import dev.tendrils.travel.ProxyLink;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -52,6 +55,12 @@ final class TestLink {
                     System.out.println("CITEST making " + perSecond);
                     return 1;
                 })))
+                // What a mistake in the hub or the proxy would do: send someone without asking.
+                .then(Commands.literal("connect").then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.argument("server", StringArgumentType.word()).executes(c -> {
+                            ProxyLink.connect(EntityArgument.getPlayer(c, "player"), StringArgumentType.getString(c, "server"));
+                            return 1;
+                        }))))
                 .then(Commands.literal("report").executes(c -> {
                     TendrilsServer server = TendrilsServer.get();
                     JsonObject o = new JsonObject();

@@ -21,7 +21,9 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
       Pass: both runs end with `PASS`.
 - [ ] **Dedicated cores (R1).** Run `./check.py` while both servers are running.
       Pass: `every server has its own physical cores` says `ok`.
-- [ ] **Switching (G2).** Join with ATM10 8.8 and switch between the hub and `home-1` 20 times.
+- [ ] **Switching (G2).** Join with ATM10 8.8 and `tendrils.jar`. Give yourself the home, with
+      `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. Then switch 20 times
+      with `/home` and `/hub`.
       Pass: no disconnects.
 - [ ] **Load.** While a script loads terrain in the hub, run `./check.py` and watch the tick
       time in `home-1`. Pass: `PASS`, and `home-1` keeps its normal tick time.
@@ -65,3 +67,24 @@ Passed in the cloud, needs a real check. The cloud couldn't test any ATM10 item 
       Pass: nothing at spawn changes. Further out, building works.
 - [ ] **Fall off the edge.**
       Pass: you're back at spawn, alive, with all your items.
+
+## WP5 Home and visiting
+
+Passed in the cloud, needs a real check (gate G2, with two accounts). The cloud used two real
+clients and the real proxy, but offline accounts and no ATM10.
+
+- [ ] **`/server` is gone.** Type `/server home-1` as a normal player.
+      Pass: "Unknown command", and `./check.py` says `/server is disabled`.
+- [ ] **`/home` beats FTB Essentials.** Type `/home`.
+      Pass: you go to your own world, not to a place saved with `/sethome`. `/sethome base` and
+      `/home base` still work inside your world.
+- [ ] **Refused visit.** With a second account that isn't invited, type `/visit YourName`.
+      Pass: a message says an invitation is needed, and they stay in the hub.
+- [ ] **Invited visit.** At home, stand somewhere and type `/home spot`. Then `/home invite TheirName`.
+      They type `/visit YourName`.
+      Pass: they see the invitation, and arrive at your spot.
+- [ ] **Invitation taken back.** While they're visiting, type `/home untrust TheirName`.
+      Pass: they're in the hub within about 10 seconds, without being disconnected.
+- [ ] **A home that stops.** While you're home, run `docker compose stop home-1`.
+      Pass: you land in the hub. `/home` then gives a message. Start it again with
+      `docker compose start home-1`.

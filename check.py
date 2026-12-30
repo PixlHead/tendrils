@@ -78,6 +78,10 @@ def main():
             if name != "proxy":
                 report(not any((info["NetworkSettings"].get("Ports") or {}).values()),
                        "not exposed outside Docker", "has a published port: remove it now")
+            if name == "proxy":
+                ours, theirs = (HERE / d / "tendrils-proxy.jar" for d in ("proxy/plugins", "data/proxy/plugins"))
+                report(theirs.exists() and ours.read_bytes() == theirs.read_bytes(), "/server is disabled",
+                       "the Tendrils proxy plugin is missing or old: run ./deploy.sh")
             if name in system:
                 continue
             seen = game_thread_cpus(pid)

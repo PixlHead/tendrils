@@ -1,5 +1,6 @@
 package dev.tendrils.version;
 
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,24 +10,27 @@ import java.util.regex.Pattern;
 
 /** The versions one side is running. "pack" is empty if it isn't known. */
 public record Versions(String pack, String mod) {
-    // Better Compatibility Checker has used both of these files, in TOML and JSON.
-    private static final String[] CHECKER_FILES = {"config/bcc-common.toml", "config/bcc.json"};
-    private static final Pattern PACK_VERSION =
-            Pattern.compile("(?m)^[\\s{,]*\"?modpackVersion\"?\\s*[=:]\\s*\"([^\"]*)\"");
+    private static final Pattern VERSION = Pattern.compile("(?m)^\\s*modpackVersion\\s*=\\s*\"([^\"]*)\"");
+    private static final Pattern USE_METADATA = Pattern.compile("(?m)^\\s*useMetadata\\s*=\\s*true\\b");
 
-    /** Reads the pack version that Better Compatibility Checker shows. */
-    public static String readPack(Path gameDir) {
-        for (String name : CHECKER_FILES) {
-            try {
-                Path file = gameDir.resolve(name);
-                if (!Files.exists(file)) continue;
-                Matcher m = PACK_VERSION.matcher(Files.readString(file));
-                if (m.find() && !m.group(1).isBlank()) return m.group(1).strip();
-            } catch (IOException e) {
-                // The same as not knowing. The server explains what to do.
+    /** Reads the pack version the way Better Compatibility Checker does, or gives "" if it isn't known. */
+    public static String readPack(Path configDir) {
+        try {
+            Path file = configDir.resolve("bcc-common.toml");
+            if (!Files.exists(file)) return "";
+            String settings = Files.readString(file);
+            Path metadata = configDir.resolve("metadata.json");
+            if (USE_METADATA.matcher(settings).find() && Files.exists(metadata)) {
+                return JsonParser.parseString(Files.readString(metadata)).getAsJsonObject()
+                        .getAsJsonObject("version").get("name").getAsString().strip();
             }
+            Matcher m = VERSION.matcher(settings);
+            // CHANGE_ME is what it says when the pack's author never filled it in.
+            return m.find() && !m.group(1).equals("CHANGE_ME") ? m.group(1).strip() : "";
+        } catch (IOException | RuntimeException e) {
+            // The same as not knowing. The server then explains what to do.
+            return "";
         }
-        return "";
     }
 
     public String encode() {

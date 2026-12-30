@@ -40,7 +40,7 @@ public final class VersionGate {
 
     public static void announce(RegisterPayloadHandlersEvent event) {
         if (!FMLEnvironment.dist.isClient()) return;
-        Versions mine = new Versions(Versions.readPack(FMLPaths.GAMEDIR.get()), Tendrils.version());
+        Versions mine = new Versions(Versions.readPack(FMLPaths.CONFIGDIR.get()), Tendrils.version());
         event.registrar(mine.encode()).optional().configurationToClient(Announcement.TYPE,
                 StreamCodec.unit(new Announcement()), (payload, context) -> { });
     }
