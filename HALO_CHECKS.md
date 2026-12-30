@@ -88,3 +88,22 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **A home that stops.** While you're home, run `docker compose stop home-1`.
       Pass: you land in the hub. `/home` then gives a message. Start it again with
       `docker compose start home-1`.
+
+## WP6 Power link
+
+Passed in the cloud with the real Powah mod, needs a real check with a real power setup in ATM10.
+
+- [ ] **First power.** At home, connect a generator to an Ender Cell on channel 1 that has Ender
+      Extenders in it. In the hub, put an Ender Cell or Gate on channel 1 next to a machine.
+      Pass: the machine runs, and `/home power` shows amounts in both places.
+- [ ] **One way.** In the hub, put power into your channel 1 cell.
+      Pass: it doesn't show up at home.
+- [ ] **Home offline.** Run `docker compose stop home-1` while the machine in the hub is running.
+      Pass: it keeps running from the buffer, and `docker compose logs hub` shows no new Tendrils
+      errors. Run `docker compose start home-1`, and the buffer fills up again.
+- [ ] **The books, for an hour.** Note the amounts from `/home power` in both places, with the
+      generator and the machine disconnected. Connect a full Energy Cell with a known amount to the
+      home cell, and an empty one to the hub cell. Come back after an hour.
+      Pass: nothing is missing. What left the first cell is in the second, or shown by `/home power`.
+- [ ] **Your limits.** The limit of 20 million FE per second and the buffer of 1 billion FE are
+      guesses. Pass: they suit your setup. If not, tell the agent what you'd like.

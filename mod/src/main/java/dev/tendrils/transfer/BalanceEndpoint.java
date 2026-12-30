@@ -1,6 +1,6 @@
 package dev.tendrils.transfer;
 
-import java.util.function.LongSupplier;
+import java.util.function.ToLongFunction;
 
 /**
  * An endpoint for something that is only a number, such as power. The balance is kept in the
@@ -12,9 +12,10 @@ import java.util.function.LongSupplier;
  */
 public final class BalanceEndpoint implements Endpoint {
     private final WorldLedger world;
-    private final LongSupplier capacity;
+    private final ToLongFunction<String> capacity;
 
-    public BalanceEndpoint(WorldLedger world, LongSupplier capacity) {
+    /** @param capacity how much a link's balance may hold before deliveries have to wait */
+    public BalanceEndpoint(WorldLedger world, ToLongFunction<String> capacity) {
         this.world = world;
         this.capacity = capacity;
     }
@@ -28,7 +29,7 @@ public final class BalanceEndpoint implements Endpoint {
 
     @Override
     public boolean deliver(Transfer t) {
-        long room = capacity.getAsLong() - Math.max(0, world.balance(t.link()));
+        long room = capacity.applyAsLong(t.link()) - Math.max(0, world.balance(t.link()));
         if (room < t.amount()) return false;
         world.add(t.link(), t.amount());
         return true;

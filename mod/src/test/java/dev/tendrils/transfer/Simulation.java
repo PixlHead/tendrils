@@ -50,7 +50,7 @@ final class Simulation {
             Ledger ledger = connect.apply(name, name + "#" + instances++);
             Deque<Runnable> d = db, m = main;
             engine = new TransferEngine(name, w, faulty(ledger), d::add, m::add,
-                    link -> link.equals(LINK) ? new BalanceEndpoint(w, () -> CAPACITY) : null, this);
+                    link -> link.equals(LINK) ? new BalanceEndpoint(w, l -> CAPACITY) : null, this);
         }
 
         void crash() {

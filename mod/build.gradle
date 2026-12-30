@@ -26,10 +26,19 @@ neoForge {
         ciClient { client(); loadedMods = []; gameDirectory = file('build/run/ciClient') }
     }
 }
-repositories { mavenCentral() }
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
 dependencies {
     // Packed inside the mod's jar. Its optional extras (cloud logins, Windows logins) aren't needed.
     jarJar(implementation('org.mariadb.jdbc:mariadb-java-client:3.5.11')) { transitive = false }
+    compileOnly 'maven.modrinth:powah:6.2.10-neoforge'       // optional: see power/PowahPort
+    ciDriverCompileOnly 'maven.modrinth:powah:6.2.10-neoforge'
+
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'com.google.code.gson:gson:2.10.1'       // Minecraft brings it

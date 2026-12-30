@@ -53,6 +53,9 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `tests/` | Unit tests for the planner and the core check |
 | `HALO_CHECKS.md` | Everything the owner still has to test on the Halo |
 
+WP3, WP4, WP5 and WP6 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
+Nothing has run on real ATM10 yet.
+
 The scripts were tested with simulated CPUs and a simulated Docker.
 **The real containers have never been started.** Treat WP0 as unproven.
 
@@ -219,6 +222,12 @@ tiers have fewer channels.
 - The hub channel starts with zero capacity, so give it a buffer.
 - One direction only, with a configurable limit per second.
 - When home is offline, the hub uses its buffer and nothing errors.
+
+Power passes through the ledger on both sides, because Powah keeps its channels in another
+file. A crash can come between writing those two files, and then one of them is a whole save
+behind. So both files also keep the total ever moved between them, and the first use after a
+start corrects the ledger by the difference. In Powah's file, that total is stored as the
+power of a player who doesn't exist. This only works for numbers. Items need one file: see WP7.
 
 Done when an hour-long run shows power out equals power in plus what's in transit.
 
