@@ -3,13 +3,22 @@ loaderVersion = "[1,)"
 license = "All Rights Reserved"
 [[mods]]
 modId = "tendrils"
-version = "${file.jarVersion}"
+version = "${version}"
 displayName = "Tendrils"
+[[mixins]]
+config = "tendrils.mixins.json"
+
 [[dependencies.tendrils]]
 modId = "neoforge"
 type = "required"
 versionRange = "[21.1.268,)"
 ordering = "NONE"
+side = "BOTH"
+[[dependencies.tendrils]]
+modId = "powah"
+type = "optional"
+versionRange = "[6.2,)"
+ordering = "AFTER"
 side = "BOTH"
 [[dependencies.tendrils]]
 modId = "minecraft"

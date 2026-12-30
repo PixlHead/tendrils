@@ -1,7 +1,9 @@
-data/
-backups/
+# The slash in front matters: mod/src/main/resources/data/ belongs in git.
+/data/
+/backups/
 .env
 proxy/forwarding.secret
+secrets/
 proxy/velocity.toml
 shared/config/
 compose.yaml
@@ -11,3 +13,5 @@ __pycache__/
 reports/
 .gradle/
 build/
+ci/work*/
+ci/last-*.log

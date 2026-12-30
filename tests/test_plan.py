@@ -88,8 +88,41 @@ class PlanTest(unittest.TestCase):
         compose, velocity = plan.render({"hub": 8, "home-1": 10}, [0], {"hub": [1], "home-1": [2]},
                                         "[servers]\n@SERVERS@\n")
         self.assertIn('home-1 = "home-1:25565"', velocity)
-        self.assertEqual(compose.count("cpuset:"), 3)
+        self.assertEqual(compose.count("cpuset:"), 4)      # proxy, database, hub and home-1
+        self.assertIn('  db:\n    extends: {file: base.yml, service: mariadb}\n    cpuset: "0"', compose)
         self.assertNotIn("ports", compose)
+
+    def test_new_proxy_plugin_restarts_only_the_proxy(self):
+        args = {"hub": 8}, [0], {"hub": [1]}, "@SERVERS@"
+        old, new = (plan.render(*args, plugins=p)[0].split("  db:") for p in ("a", "b"))
+        self.assertNotEqual(old[0], new[0])
+        self.assertEqual(old[1], new[1])
+
+    def test_each_server_knows_who_it_is(self):
+        compose, _ = plan.render({"hub": 8, "home-1": 10}, [0], {"hub": [1], "home-1": [2]}, "@SERVERS@", pack="8.8")
+        self.assertIn('TENDRILS_SERVER: "hub"', compose)
+        self.assertIn('TENDRILS_SERVER: "home-1"', compose)
+        self.assertEqual(compose.count('TENDRILS_PACK_VERSION: "8.8"'), 2)
+
+    def test_only_the_hub_is_an_empty_world(self):
+        compose, _ = plan.render({"hub": 8, "home-1": 10}, [0], {"hub": [1], "home-1": [2]}, "@SERVERS@")
+        hub, home = compose.split("  hub:\n")[1].split("  home-1:\n")
+        self.assertIn('LEVEL_TYPE: "tendrils:hub"', hub)
+        self.assertNotIn("LEVEL_TYPE", home)
+
+    def test_pack_version(self):
+        self.assertEqual(plan.pack_version({"SERVER_PACK": "ServerFiles-8.8.zip"}), "8.8")
+        self.assertEqual(plan.pack_version({"SERVER_PACK": "ServerFiles-8.10.1.zip"}), "8.10.1")
+        for bad in ("", "server.zip", "ServerFiles-.zip"):
+            with self.assertRaises(plan.PlanError):
+                plan.pack_version({"SERVER_PACK": bad})
+
+    def test_only_the_proxy_is_reachable(self):
+        base = (Path(plan.__file__).parent / "base.yml").read_text()
+        services = dict(zip(*[iter(__import__("re").split(r"(?m)^  (\w+):$", base)[1:])] * 2))
+        self.assertEqual(set(services), {"atm10", "mariadb", "velocity"})
+        published = {name for name, text in services.items() if "\n    ports:" in text}
+        self.assertEqual(published, {"velocity"})
 
     def test_new_mod_jar_restarts_servers(self):
         mods = Path(self.tmp.name) / "shared/mods"

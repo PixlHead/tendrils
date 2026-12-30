@@ -2,13 +2,77 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.152'
 }
-version = mod_version
+// Ends in a hash of the sources, so that every change gives a new version. Servers refuse
+// players with another version, and tests/test_jar.py checks that the jar is up to date.
+version = mod_version + '+' + sourceHash()
 group = 'dev.tendrils'
 base { archivesName = 'tendrils' }
+jar { archiveFileName = 'tendrils.jar' }
+tasks.withType(AbstractArchiveTask).configureEach {      // the same sources give the same file
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    // The test driver in ci/. It's a separate mod in a separate jar, and never deployed.
+    ciDriver {
+        java.srcDirs = ['../ci/driver/java']
+        resources.srcDirs = ['../ci/driver/resources']
+        compileClasspath += sourceSets.main.output
+    }
+}
 
 neoForge {
     version = neo_version
+    addModdingDependenciesTo(sourceSets.ciDriver)
     mods { tendrils { sourceSet sourceSets.main } }
+    runs {
+        // Used by ci/: they load no source sets, only the jars in each run's mods/ folder.
+        ciServer { server(); loadedMods = []; gameDirectory = file('build/run/ciServer') }
+        ciClient { client(); loadedMods = []; gameDirectory = file('build/run/ciClient') }
+    }
+}
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    // Packed inside the mod's jar. Its optional extras (cloud logins, Windows logins) aren't needed.
+    jarJar(implementation('org.mariadb.jdbc:mariadb-java-client:3.5.11')) { transitive = false }
+    compileOnly 'maven.modrinth:powah:6.2.10-neoforge'       // optional: see power/PowahPort
+    ciDriverCompileOnly 'maven.modrinth:powah:6.2.10-neoforge'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'com.google.code.gson:gson:2.10.1'       // Minecraft brings it
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+processResources {
+    inputs.property 'version', version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}
+tasks.register('ciDriverJar', Jar) {
+    from sourceSets.ciDriver.output
+    archiveFileName = 'tendrils-ci-driver.jar'
+    destinationDirectory = layout.buildDirectory.dir('ci')
+}
+test {
+    outputs.upToDateWhen { false }          // it depends on a database that Gradle can't see
+    useJUnitPlatform()
+    maxHeapSize = '1G'
+    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+/** Must stay the same as source_hash() in tests/test_jar.py. */
+String sourceHash() {
+    def sha = { byte[] bytes -> java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() }
+    def files = fileTree('src/main').files + [file('build.gradle'), file('gradle.properties')]
+    def lines = files.collectEntries { [projectDir.toPath().relativize(it.toPath()).toString(), it] }.sort()
+            .collect { path, f -> "$path ${sha(f.bytes)}\n" }
+    return sha(lines.join('').getBytes('UTF-8')).take(8)
+}
