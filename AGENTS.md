@@ -46,10 +46,15 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `setup.sh` | First-time setup, safe to repeat |
 | `try.sh` | Halo only: tries a branch and saves a report |
 | `deploy.sh` | **The only way to deploy**: test, plan, back up, start, verify |
+| `mod/` | The Tendrils mod: Java 21, built with Gradle |
+| `ci/` | Cloud tests with real servers, a real client and a real database. See `ci/README.md` |
 | `check.py` | Read-only check of the running network |
 | `backup.sh` | Backs up worlds without stopping servers |
 | `tests/` | Unit tests for the planner and the core check |
 | `HALO_CHECKS.md` | Everything the owner still has to test on the Halo |
+
+WP3, WP4, WP5 and WP6 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
+Nothing has run on real ATM10 yet.
 
 The scripts were tested with simulated CPUs and a simulated Docker.
 **The real containers have never been started.** Treat WP0 as unproven.
@@ -85,7 +90,7 @@ real ATM10, or that R1 is met. Say "passed in the cloud, needs a Halo check".
 
 **Cloud rules**
 - Don't run `setup.sh`, `deploy.sh` or `backup.sh`. `python3 -m unittest discover -s tests` is fine.
-- Never ask for, create or commit `.env`, `proxy/forwarding.secret`, account details or world data.
+- Never ask for, create or commit `.env`, `proxy/forwarding.secret`, `secrets/`, account details or world data.
 - Test with a small stack in `ci/`: two bare NeoForge servers with only the mods the test
   needs, small heaps, and a database. Not the ATM10 pack. It is separate from `base.yml`
   and may ignore R1, because it is never deployed.
@@ -94,7 +99,7 @@ real ATM10, or that R1 is met. Say "passed in the cloud, needs a Halo check".
 
 ## How to work
 
-1. One coordinator owns this file and merges into `dev`. Only the owner merges `dev` into `main`.
+1. One coordinator owns this file and merges into `dev`. Only the owner merges `dev` into `master`.
 2. Each worker takes one work package on its own branch, and edits only the paths that
    package owns. Ask the coordinator for anything else.
 3. Merge a package into `dev` when its cloud checks pass. Show the output.
@@ -117,7 +122,7 @@ The owner runs `./try.sh dev`. It fetches the branch, shows what changed, runs
 - `./deploy.sh` is the only way to deploy. Run it when nobody is playing.
 - Once real players have progress, add `test-home` to the end of `instances.conf` and try new
   features there first. It uses a normal slot, so it counts toward cores and memory.
-- If a deployment fails, go back to `main` and redeploy. Restoring a world backup is G4.
+- If a deployment fails, go back to `master` and redeploy. Restoring a world backup is G4.
 - Scheduled jobs may run `check.py`, `backup.sh` and reports. They must not deploy,
   update versions or delete anything.
 
@@ -175,6 +180,9 @@ A NeoForge 21.1.268 / Java 21 mod with the ID `tendrils` (display name Tendrils)
 under a fixed file name. Include server roles (hub or home), home ownership by
 player UUID, and the transfer protocol below. Never block the main game thread on the
 database: use a worker thread, and hand results back on the main thread.
+A server learns who it is from its environment (`TENDRILS_*`, written by `plan.py` and
+`base.yml`), and won't start without it. The server named `hub` is the hub, the rest are homes.
+
 The mod is required on the client: players install `tendrils.jar` from day one.
 
 It also checks versions. On join, compare the player's ATM10 and Tendrils versions with
@@ -190,10 +198,18 @@ wrong version is refused with that message.
 A void world with a protected spawn, first-join handling and respawns. Block every way
 out to the hub's other dimensions: portals, teleport pads, commands and items.
 
+The world type `tendrils:hub` makes the hub's three dimensions empty, and the mod keeps
+players and items in the first one. A world's type can't change once it exists.
+
 ### WP5 Home and visiting
 `/home`, `/visit <player>`, invites and trust lists. Disable the proxy's `/server` command
 for players, because it lets anyone enter any home. Homes also check access themselves,
 so a proxy mistake doesn't let strangers in. Arrive at the owner's visitor spot.
+
+A home must refuse during login, never later: once it has sent its registries, a refused
+player's game drops out with "Network Protocol Error" instead of staying in the hub.
+Look players up in the `players` table, never by Minecraft's own name lookup: the game servers
+run in offline mode, where unknown names get a made-up ID.
 
 Done when G2 passes with two accounts, including a refused visit.
 
@@ -206,6 +222,12 @@ tiers have fewer channels.
 - The hub channel starts with zero capacity, so give it a buffer.
 - One direction only, with a configurable limit per second.
 - When home is offline, the hub uses its buffer and nothing errors.
+
+Power passes through the ledger on both sides, because Powah keeps its channels in another
+file. A crash can come between writing those two files, and then one of them is a whole save
+behind. So both files also keep the total ever moved between them, and the first use after a
+start corrects the ledger by the difference. In Powah's file, that total is stored as the
+power of a player who doesn't exist. This only works for numbers. Items need one file: see WP7.
 
 Done when an hour-long run shows power out equals power in plus what's in transit.
 
@@ -239,6 +261,18 @@ the two disagree, and that is where items get duplicated.
 4. Only remove an ID after both worlds have saved with it.
 5. If the two can't be reconciled, freeze that link, log it, and tell the owner.
    Don't guess.
+
+How `mod/.../transfer` does this:
+
+- Changes and IDs must be in the same file (`tendrils_ledger.dat`), or a crash between two
+  files can separate them. WP7 needs its item buffer in that file too.
+- Every world save has a number. The database keeps the newest one, and the world keeps the
+  newest one that the database confirmed. That's how a restored backup is noticed.
+- After a database error, the server throws away what was in flight and compares everything
+  again, exactly like after a restart.
+- A source may have sent more than it has after a crash. For numbers such as power, that
+  becomes a debt which is paid first. Items can't do that: `retake` must return false,
+  which freezes the link.
 
 ## Known traps
 

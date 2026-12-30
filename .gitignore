@@ -2,6 +2,7 @@ data/
 backups/
 .env
 proxy/forwarding.secret
+secrets/
 proxy/velocity.toml
 shared/config/
 compose.yaml
@@ -11,3 +12,5 @@ __pycache__/
 reports/
 .gradle/
 build/
+ci/work*/
+ci/last-*.log

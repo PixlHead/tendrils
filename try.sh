@@ -10,10 +10,10 @@ main() {
   if [ -n "$(git status --porcelain)" ]; then
     echo "ERROR: you have uncommitted changes. Commit or stash them first." >&2; exit 1
   fi
-  git fetch --quiet origin main "$branch"
-  echo "Changes in $branch compared with main:"
-  git --no-pager log --oneline "origin/main..origin/$branch" | head -20
-  git --no-pager diff --stat "origin/main...origin/$branch"
+  git fetch --quiet origin master "$branch"
+  echo "Changes in $branch compared with master:"
+  git --no-pager log --oneline -20 "origin/master..origin/$branch"
+  git --no-pager diff --stat "origin/master...origin/$branch"
   read -r -p "Run this on this machine? Type yes: " answer
   [ "$answer" = yes ] || { echo "Nothing changed."; exit 1; }
 
@@ -23,11 +23,11 @@ main() {
   { echo "branch $branch, commit $(git rev-parse --short HEAD)"; ./deploy.sh; } 2>&1 | tee "$report" || status=$?
   echo
   if [ "$status" -eq 0 ]; then
-    echo "PASSED. Now do the in-game checks, then merge $branch into main."
+    echo "PASSED. Now do the in-game checks, then merge $branch into master."
   else
     echo "FAILED. Paste $report to your agent."
   fi
-  echo "To go back:  git checkout main && ./deploy.sh"
+  echo "To go back:  git checkout master && ./deploy.sh"
   exit "$status"
 }
 main "$@"

@@ -31,10 +31,37 @@ services:
       MAX_TICK_TIME: "180000"
       VIEW_DISTANCE: "8"
       SIMULATION_DISTANCE: "5"
+      # For the Tendrils mod. plan.py adds each server's name and the pack version.
+      TENDRILS_DB_URL: "jdbc:mariadb://db:3306/tendrils"
+      TENDRILS_DB_USER: tendrils
+      TENDRILS_DB_PASSWORD_FILE: /run/tendrils/db.password
     volumes:
+      - ./secrets/db.password:/run/tendrils/db.password:ro
       - ./pack:/pack:ro
       - ./shared/config:/config:ro
       - ./shared/mods:/mods:ro     # your own mod jars go here
+
+  # Transfers, home owners and trust lists. Reachable from the other containers only:
+  # NEVER add "ports:". plan.py keeps it on the system cores.
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    stop_grace_period: 1m
+    user: "${HOST_UID}:${HOST_GID}"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 1m
+      interval: 10s
+      retries: 6
+    environment:
+      MARIADB_DATABASE: tendrils
+      MARIADB_USER: tendrils
+      MARIADB_PASSWORD_FILE: /run/tendrils/db.password
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ./secrets/db.password:/run/tendrils/db.password:ro
+      - ./data/db:/var/lib/mysql
 
   velocity:
     image: itzg/mc-proxy:java25    # Velocity 4 needs Java 25
@@ -56,4 +83,5 @@ services:
     volumes:
       - ./proxy/velocity.toml:/config/velocity.toml:ro
       - ./proxy/forwarding.secret:/config/forwarding.secret:ro
+      - ./proxy/plugins:/plugins:ro     # removes /server, see proxy/plugin
       - ./data/proxy:/server
