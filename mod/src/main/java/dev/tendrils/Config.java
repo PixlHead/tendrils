@@ -11,6 +11,10 @@ public final class Config {
                     "Operators in creative mode can.")
             .defineInRange("hub.protectedSpawnRadius", 48, 0, 1000);
 
+    public static final ModConfigSpec.IntValue INVITE_MINUTES = B
+            .comment("How long an invitation to a home lasts. Trusted players can always come in.")
+            .defineInRange("home.inviteMinutes", 60, 1, 7 * 24 * 60);
+
     public static final ModConfigSpec SPEC = B.build();
 
     private Config() {}

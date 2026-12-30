@@ -3,10 +3,11 @@ package dev.tendrils.server;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.tendrils.Settings;
+import dev.tendrils.homes.HomeStore;
 import dev.tendrils.transfer.TransferEngine;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -20,7 +21,7 @@ public final class AdminCommands {
                 .then(Commands.literal("home")
                         .then(Commands.literal("list").executes(AdminCommands::listHomes))
                         .then(Commands.literal("assign").then(Commands.argument("home", StringArgumentType.word())
-                                .then(Commands.argument("player", GameProfileArgument.gameProfile())
+                                .then(Commands.argument("player", StringArgumentType.word())
                                         .executes(AdminCommands::assignHome))))
                         .then(Commands.literal("release").then(Commands.argument("home", StringArgumentType.word())
                                 .executes(AdminCommands::releaseHome))))
@@ -72,17 +73,19 @@ public final class AdminCommands {
     private static int assignHome(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         TendrilsServer server = server(c);
         String home = StringArgumentType.getString(c, "home");
-        var profiles = GameProfileArgument.getGameProfiles(c, "player");
-        if (profiles.size() != 1 || home.equals(dev.tendrils.Settings.HUB)) {
-            c.getSource().sendFailure(Component.literal("Name one home and one player."));
+        String name = StringArgumentType.getString(c, "player");
+        if (home.equals(Settings.HUB)) {
+            c.getSource().sendFailure(Component.literal("The hub can't belong to anyone."));
             return 0;
         }
-        var profile = profiles.iterator().next();
         server.db(() -> {
-            server.homes().assign(home, profile.getId());
-            server.homes().seen(profile.getId(), profile.getName());
-            return null;
-        }, (x, e) -> done(c, e, home + " now belongs to " + profile.getName() + "."));
+            // Not Minecraft's own lookup: these servers run in offline mode, where it makes up an
+            // ID for a name it doesn't know. Ours holds the IDs that the proxy has verified.
+            HomeStore.Player player = server.homes().find(name).orElseThrow(() ->
+                    new IllegalStateException(name + " has to join the hub once first"));
+            server.homes().assign(home, player.id());
+            return player.name();
+        }, (owner, e) -> done(c, e, home + " now belongs to " + owner + "."));
         return 1;
     }
 

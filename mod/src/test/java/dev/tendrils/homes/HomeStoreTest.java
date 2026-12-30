@@ -1,7 +1,9 @@
 package dev.tendrils.homes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.tendrils.db.Database;
 import dev.tendrils.db.TestDatabase;
@@ -51,5 +53,39 @@ class HomeStoreTest {
         homes.seen(ALEX, "Alexa");
         assertEquals(Optional.empty(), homes.find("Alex"));
         assertEquals(ALEX, homes.find("Alexa").orElseThrow().id());
+    }
+
+    @Test
+    void guests() throws Exception {
+        homes.seen(STEVE, "Steve");
+        assertFalse(homes.mayVisit(ALEX, STEVE));
+        assertTrue(homes.mayVisit(ALEX, ALEX));
+
+        homes.invite(ALEX, STEVE, 30);
+        assertTrue(homes.mayVisit(ALEX, STEVE));
+        assertFalse(homes.mayVisit(STEVE, ALEX), "an invitation only works one way");
+        assertEquals(30, homes.guests(ALEX).values().iterator().next());
+        homes.invite(ALEX, STEVE, 5);
+        assertEquals(30, homes.guests(ALEX).values().iterator().next(), "a new invitation must not shorten the old one");
+
+        homes.trust(ALEX, STEVE);
+        homes.invite(ALEX, STEVE, 5);
+        assertEquals(Map.of(new HomeStore.Player(STEVE, "Steve"), -1L), homes.guests(ALEX), "trust stays trust");
+
+        assertTrue(homes.untrust(ALEX, STEVE));
+        assertFalse(homes.untrust(ALEX, STEVE));
+        assertFalse(homes.mayVisit(ALEX, STEVE));
+    }
+
+    @Test
+    void invitationsEnd() throws Exception {
+        homes.invite(ALEX, STEVE, 30);
+        db.transaction(c -> {
+            try (var s = c.createStatement()) {
+                return s.executeUpdate("UPDATE guests SET ends_at = UTC_TIMESTAMP() - INTERVAL 1 SECOND");
+            }
+        });
+        assertFalse(homes.mayVisit(ALEX, STEVE));
+        assertTrue(homes.guests(ALEX).isEmpty());
     }
 }

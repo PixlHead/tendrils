@@ -3,7 +3,7 @@
 For cloud tests only. It isn't deployed, it shares CPU cores, and the proxy runs in
 offline mode. None of that may be copied to base.yml or proxy/.
 """
-import functools, json, os, re, shutil, signal, socket, subprocess, time
+import functools, hashlib, json, os, re, shutil, signal, socket, subprocess, time, uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -86,6 +86,13 @@ class Process:
             except subprocess.TimeoutExpired:
                 self.kill()
                 raise Failure(f"{self.name} didn't stop within {seconds} s")
+
+
+def player_id(name):
+    """The ID an offline-mode server gives a player."""
+    d = bytearray(hashlib.md5(f"OfflinePlayer:{name}".encode()).digest())
+    d[6], d[8] = d[6] & 0x0F | 0x30, d[8] & 0x3F | 0x80
+    return str(uuid.UUID(bytes=bytes(d)))
 
 
 class Database(Process):
