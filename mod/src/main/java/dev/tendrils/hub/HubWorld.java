@@ -7,8 +7,11 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,9 +19,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -33,15 +39,20 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The hub is one empty world with a spawn platform. Players can't leave it for another
- * dimension: only the proxy takes them elsewhere.
+ * The hub is one barren world, with a small platform at spawn. Players can't leave it for
+ * another dimension: only the proxy takes them elsewhere, through {@link dev.tendrils.rift.Portals}.
+ * What the world is made of is in data/tendrils/worldgen.
  */
 public final class HubWorld {
-    public static final BlockPos SPAWN = new BlockPos(0, 65, 0);
-    private static final int PLATFORM = 12;
+    private static final ResourceKey<NoiseGeneratorSettings> BARRENS = ResourceKey.create(Registries.NOISE_SETTINGS,
+            ResourceLocation.fromNamespaceAndPath(Tendrils.MOD_ID, "barrens"));
+    private static final int PLATFORM = 8;
+    private static final int HEADROOM = 12;
+    private static final int FOUNDATION = 12;
     private static final String WELCOMED = "tendrils_welcomed";
 
     private static final Map<UUID, Integer> lastTold = new HashMap<>();
+    private static BlockPos spawn = new BlockPos(0, 65, 0);
 
     private HubWorld() {}
 
@@ -50,7 +61,12 @@ public final class HubWorld {
         return server != null && server.settings().isHub();
     }
 
-    static boolean isHubWorld(Level level) {
+    /** The block that players stand in when they arrive. */
+    public static BlockPos spawn() {
+        return spawn;
+    }
+
+    public static boolean isHubWorld(Level level) {
         return !level.isClientSide() && level.dimension() == Level.OVERWORLD && active();
     }
 
@@ -70,48 +86,108 @@ public final class HubWorld {
 
     private static void chooseSpawn(LevelEvent.CreateSpawnPosition e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !isHubWorld(level)) return;
-        e.getSettings().setSpawn(SPAWN, 0);
+        e.getSettings().setSpawn(flatPlace(level), 0);
         e.setCanceled(true);
+    }
+
+    /** The nearest place to 0, 0 that's flat enough to walk away from, and neither in a basin nor on a peak. */
+    private static BlockPos flatPlace(ServerLevel level) {
+        BlockPos best = new BlockPos(0, 65, 0);
+        int bestSpread = Integer.MAX_VALUE;
+        for (int ring = 0; ring <= 24; ring++) {
+            for (int x = -ring; x <= ring; x++) {
+                for (int z = -ring; z <= ring; z += Math.abs(x) == ring ? 1 : 2 * ring) {
+                    int middle = height(level, x * 32, z * 32);
+                    if (middle < 60 || middle > 110) continue;
+                    int spread = spread(level, x * 32, z * 32, middle, bestSpread);
+                    if (spread >= bestSpread) continue;
+                    bestSpread = spread;
+                    best = new BlockPos(x * 32, middle, z * 32);
+                    if (spread <= 3) return best;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The difference between the highest and lowest point around here. Stops looking once it's too much: heights are slow. */
+    private static int spread(ServerLevel level, int x, int z, int middle, int tooMuch) {
+        int low = middle, high = middle;
+        for (int reach : new int[] {2 * PLATFORM, PLATFORM}) {
+            for (int[] side : new int[][] {{1, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int y = height(level, x + side[0] * reach, z + side[1] * reach);
+                low = Math.min(low, y);
+                high = Math.max(high, y);
+                if (high - low >= tooMuch) return tooMuch;
+            }
+        }
+        return high - low;
+    }
+
+    private static int height(ServerLevel level, int x, int z) {
+        return level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level,
+                level.getChunkSource().randomState());
     }
 
     private static void started(ServerStartedEvent e) {
         if (!active()) return;
         MinecraftServer server = e.getServer();
         ServerLevel level = server.overworld();
-        if (!(level.getChunkSource().getGenerator() instanceof FlatLevelSource flat)
-                || !flat.settings().getLayersInfo().isEmpty()) {
-            Tendrils.LOGGER.error("The hub's world isn't empty. It was made before Tendrils, or without "
-                    + "level-type=tendrils:hub. Spawn protection and the way out of the hub work, but there's terrain.");
+        if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise) || !noise.stable(BARRENS)) {
+            Tendrils.LOGGER.error("The hub's world isn't the barren one. It was made by an older version, or without "
+                    + "level-type=tendrils:hub. There's no Rift Ore in it, so players can't get home.");
         }
-        level.setDefaultSpawnPos(SPAWN, 0);
-        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, server);   // or players could start over the void
-        level.getDataStorage().computeIfAbsent(Built.FACTORY, "tendrils_hub").buildOnce(level);
+        Built platform = level.getDataStorage().computeIfAbsent(Built.FACTORY, "tendrils_hub");
+        platform.buildOnce(level);
+        spawn = platform.spawn;
+        level.setDefaultSpawnPos(spawn, 0);
+        Tendrils.LOGGER.info("The hub's spawn is at {} {} {}", spawn.getX(), spawn.getY(), spawn.getZ());
+        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, server);   // or players could start outside the protected part
     }
 
-    /** Remembers that the platform was built, so a redesigned spawn isn't built over. */
+    /** Remembers where the platform was built, so a redesigned spawn isn't built over. */
     private static final class Built extends SavedData {
-        static final Factory<Built> FACTORY = new Factory<>(() -> new Built(false), (tag, r) -> new Built(tag.getBoolean("built")));
-        private boolean built;
+        static final Factory<Built> FACTORY = new Factory<>(Built::new, (tag, r) ->
+                tag.contains("spawn") ? new Built(BlockPos.of(tag.getLong("spawn"))) : new Built());
+        private BlockPos spawn;
 
-        Built(boolean built) {
-            this.built = built;
+        Built() {}
+
+        Built(BlockPos spawn) {
+            this.spawn = spawn;
         }
 
         void buildOnce(ServerLevel level) {
-            if (built) return;
-            for (BlockPos pos : BlockPos.betweenClosed(SPAWN.offset(-PLATFORM, -1, -PLATFORM), SPAWN.offset(PLATFORM, -1, PLATFORM))) {
-                int edge = Math.max(Math.abs(pos.getX()), Math.abs(pos.getZ()));
-                BlockState block = pos.getX() % 6 == 0 && pos.getZ() % 6 == 0 ? Blocks.SEA_LANTERN.defaultBlockState()
-                        : edge == PLATFORM ? Blocks.POLISHED_DEEPSLATE.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState();
-                if (level.isEmptyBlock(pos)) level.setBlockAndUpdate(pos, block);
+            if (spawn != null) return;
+            spawn = level.getSharedSpawnPos();
+            for (int x = -PLATFORM; x <= PLATFORM; x++) {
+                for (int z = -PLATFORM; z <= PLATFORM; z++) {
+                    BlockPos floor = spawn.offset(x, -1, z);
+                    level.setBlock(floor, floor(x, z), Block.UPDATE_ALL);
+                    for (int up = 1; up <= HEADROOM; up++) level.setBlock(floor.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    for (int down = 1; down <= FOUNDATION && !level.getBlockState(floor.below(down)).isSolid(); down++) {
+                        level.setBlock(floor.below(down), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_ALL);
+                    }
+                }
             }
-            built = true;
+            // What's left of an older place: a broken pillar on each corner, with a light that keeps monsters away.
+            int[][] pillars = {{-1, -1, 5}, {1, -1, 3}, {1, 1, 4}, {-1, 1, 2}};
+            for (int[] p : pillars) {
+                BlockPos foot = spawn.offset(p[0] * PLATFORM, 0, p[1] * PLATFORM);
+                for (int y = 0; y < p[2]; y++) level.setBlockAndUpdate(foot.above(y), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+                level.setBlockAndUpdate(foot.above(p[2]), Blocks.SOUL_LANTERN.defaultBlockState());
+            }
             setDirty();
+        }
+
+        private static BlockState floor(int x, int z) {
+            if (x % 4 == 0 && z % 4 == 0 && Math.max(Math.abs(x), Math.abs(z)) < PLATFORM) return Blocks.SEA_LANTERN.defaultBlockState();
+            return (Math.max(Math.abs(x), Math.abs(z)) == PLATFORM ? Blocks.POLISHED_DEEPSLATE : Blocks.END_STONE_BRICKS).defaultBlockState();
         }
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            tag.putBoolean("built", built);
+            if (spawn != null) tag.putLong("spawn", spawn.asLong());
             return tag;
         }
     }
@@ -126,7 +202,7 @@ public final class HubWorld {
     private static void travel(EntityTravelToDimensionEvent e) {
         if (!active() || e.getDimension() == Level.OVERWORLD || e.getEntity().level().isClientSide()) return;
         e.setCanceled(true);
-        tell(e.getEntity(), "You can't leave the hub this way. Use /home or /visit.");
+        tell(e.getEntity(), "You can't leave this world that way. Only a Rift Key opens the way to your own.");
     }
 
     private static void portal(BlockEvent.PortalSpawnEvent e) {
@@ -157,11 +233,12 @@ public final class HubWorld {
         UUID id = player.getUUID();
         server.db(() -> server.homes().homeOf(id), (home, error) -> {
             if (player.hasDisconnected()) return;
-            player.sendSystemMessage(Component.literal("Welcome to the hub. Everyone shares this place."));
-            if (error != null) return;
-            player.sendSystemMessage(Component.literal(home.isPresent()
-                    ? "You have your own world. Type /home to go there."
-                    : "You don't have your own world yet. Ask the server owner for one."));
+            player.sendSystemMessage(Component.literal("Welcome to the barrens. Everyone shares this world, and little survives in it."));
+            player.sendSystemMessage(Component.literal("Your own world is a portal away. Find Rift Ore in the deepslate far below, "
+                    + "and make a Rift Key."));
+            if (error == null && home.isEmpty()) {
+                player.sendSystemMessage(Component.literal("The server owner still has to give you a world. Ask them before you open a portal."));
+            }
         });
     }
 
@@ -188,7 +265,7 @@ public final class HubWorld {
     }
 
     private static DimensionTransition toSpawn(MinecraftServer server, boolean missingBed) {
-        return new DimensionTransition(server.overworld(), SPAWN.getBottomCenter(), Vec3.ZERO, 0, 0, missingBed,
+        return new DimensionTransition(server.overworld(), spawn.getBottomCenter(), Vec3.ZERO, 0, 0, missingBed,
                 DimensionTransition.DO_NOTHING);
     }
 

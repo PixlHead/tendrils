@@ -39,7 +39,8 @@ Every player needs two things, or the server refuses them and says why:
   Give everyone the new file whenever it changes. Its version changes too, so old copies are refused.
 
 Add this machine's IP address in
-Multiplayer. You arrive in the hub.
+Multiplayer. You arrive in the hub, a barren world that everyone shares. Your own world is on the
+other side of a portal that you have to earn: see "The hub" below.
 
 Give each player their home once. They must have joined the hub before:
 
@@ -51,9 +52,8 @@ To become an operator, do this while you're online on that server:
 
 | Command | What it does |
 |---|---|
-| `/home` | Go to your own world |
-| `/hub` | Go back to the hub |
-| `/visit <player>` | Visit someone who invited or trusts you |
+| `/hub` | Go back to the hub, for free |
+| `/visit <player>` | Visit someone who invited or trusts you, once they have opened their portal |
 | `/home invite <player>` | Let someone in for an hour |
 | `/home trust <player>` | Let someone in at any time, also when you're away |
 | `/home untrust <player>` | Take that back. If they're visiting, they go to the hub |
@@ -62,7 +62,7 @@ To become an operator, do this while you're online on that server:
 | `/home power` | See how much power is waiting, on its way, or in the hub |
 
 Guests can build and open chests like you can, so only let in people you trust.
-Test it by switching 20 times. Inventories are **not** shared yet.
+`/home` alone also takes you home, but only if you're an operator. Inventories are **not** shared yet.
 
 ## Power from home
 
@@ -79,8 +79,20 @@ on its buffer when your home is offline. Use another channel for power you want 
 
 ## The hub
 
-The hub is an empty world with a platform at spawn. Everything within 48 blocks of spawn is
-protected, and everyone can build further out. To decorate spawn, be an operator in creative
+The hub is a barren world: end stone, dead trees, no animals, no villages, no rain, and monsters
+at night. To get to your own world:
+
+1. Survive. Wood comes from the dead trees and food from chorus fruit. The only water is ice, in
+   pockets in the stone below. Iron, coal, gold, diamonds and redstone are where you'd expect them.
+2. Find **Rift Ore** in the deepslate, below height -8. It needs an iron pickaxe, and exists
+   nowhere else. Fortune works.
+3. Craft a **Rift Key** from 4 Rift Shards, 2 diamonds, 2 gold ingots and an ender pearl.
+4. Use the key on the ground, at least 17 blocks from spawn. It turns into a portal to your world, for good.
+
+Nobody can break a portal, not even you, so pick the place with care. Friends you invited or
+trust can use yours. Coming back with `/hub`, you stand where you left.
+
+Everything within 16 blocks of spawn is protected, and everyone can build further out. To decorate spawn, be an operator in creative
 mode. To change the size, edit `config/tendrils-common.toml` in the hub's data.
 
 ## If it doesn't work

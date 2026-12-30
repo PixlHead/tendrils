@@ -23,8 +23,9 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
 - [ ] **Dedicated cores (R1).** Run `./check.py` while both servers are running.
       Pass: `every server has its own physical cores` says `ok`.
 - [ ] **Switching (G2).** Join with ATM10 8.8 and `tendrils.jar`. Give yourself the home, with
-      `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. Then switch 20 times
-      with `/home` and `/hub`.
+      `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. Make yourself an
+      operator on both servers, because `/home` is for operators only. Then switch 20 times with
+      `/home` and `/hub`.
       Pass: no disconnects.
 - [ ] **Better Compatibility Checker is off.** Look at `./check.py` after the first boot.
       Pass: `incompatible mod is off` says `ok` for every server. If not, run the command it shows,
@@ -59,21 +60,30 @@ Passed in the cloud, needs a real check. The cloud used bare NeoForge servers wi
 
 Passed in the cloud, needs a real check. The cloud couldn't test any ATM10 item or block.
 
-- [ ] **Empty world.** Join the hub for the first time.
-      Pass: a stone platform with lanterns in an empty world, and a welcome message.
-      If there's terrain, the hub's world was made before this version. Ask the agent before
+- [ ] **Barren world.** Join the hub for the first time.
+      Pass: a small platform between end stone hills and dead trees, and a welcome message.
+      If the world is empty or green, it was made before this version. Ask the agent before
       deleting anything (gate G4).
+- [ ] **Nothing from other mods.** Fly around as an operator in spectator mode for a few minutes,
+      also underground.
+      Pass: no villages, dungeons, plants, animals or ores from ATM10's mods, and no water.
+      Send the agent the names of whatever you find.
+- [ ] **Rift Ore.** Search for it in JEI. Pass: JEI shows no recipe and no machine that makes Rift Ore
+      or Rift Shards. In your own world, dig or fly around below height -8. Pass: there is none.
+- [ ] **Survive and get home.** Play it as a normal player, without cheats, until you have a Rift Key.
+      Pass: it can be done, and takes about one evening. This is a guess: tell the agent whether it was
+      too easy or too hard. ATM10's tools and starting items may make it much faster.
 - [ ] **Try to escape.** In the hub, as a normal player, try everything ATM10 has for changing
       dimension: a Nether portal, the ATM10 teleport pad or portal blocks for the Mining Dimension,
       The Other and The Beyond, the Twilight Forest portal, Waystones, warp stones and scrolls,
       teleport items from mods such as Ars Nouveau and Mekanism, and `/home`, `/warp`, `/tpa` and
       `/rtp` from FTB Essentials.
       Pass: you stay in the hub every time, and lose nothing. Write down whatever works or crashes.
-- [ ] **Try to damage spawn.** Within 48 blocks of spawn, as a normal player, try a hammer or
+- [ ] **Try to damage spawn.** Within 16 blocks of spawn, as a normal player, try a hammer or
       other tool that breaks an area, a building gadget, a quarry or digital miner placed just
       outside, and explosives.
       Pass: nothing at spawn changes. Further out, building works.
-- [ ] **Fall off the edge.**
+- [ ] **Fall into the void.** As an operator, type `/tp ~ -100 ~`.
       Pass: you're back at spawn, alive, with all your items.
 
 ## WP5 Home and visiting
@@ -83,9 +93,15 @@ clients and the real proxy, but offline accounts and no ATM10.
 
 - [ ] **`/server` is gone.** Type `/server home-1` as a normal player.
       Pass: "Unknown command", and `./check.py` says `/server is disabled`.
-- [ ] **`/home` beats FTB Essentials.** Type `/home`.
-      Pass: you go to your own world, not to a place saved with `/sethome`. `/sethome base` and
-      `/home base` still work inside your world.
+- [ ] **The portal.** As a normal player with a Rift Key, use it on the ground outside spawn.
+      Pass: a portal appears, the key is gone, and stepping in takes you to your own world. `/hub`
+      brings you back to the same portal, and it doesn't send you off again until you step out and in.
+- [ ] **Nobody can move the portal.** Try ATM10's tools on it: hammers, a building gadget, Mekanism's
+      cardboard box, a quarry, and explosives.
+      Pass: the portal stays.
+- [ ] **`/home` is no shortcut.** Type `/home` as a normal player.
+      Pass: a message about Rift Keys, and you stay. It doesn't use a place saved with `/sethome`.
+      `/sethome base` and `/home base` still work inside your world.
 - [ ] **Refused visit.** With a second account that isn't invited, type `/visit YourName`.
       Pass: a message says an invitation is needed, and they stay in the hub.
 - [ ] **Invited visit.** At home, stand somewhere and type `/home spot`. Then `/home invite TheirName`.
@@ -94,7 +110,7 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **Invitation taken back.** While they're visiting, type `/home untrust TheirName`.
       Pass: they're in the hub within about 10 seconds, without being disconnected.
 - [ ] **A home that stops.** While you're home, run `docker compose stop home-1`.
-      Pass: you land in the hub. `/home` then gives a message. Start it again with
+      Pass: you land in the hub. The portal then gives a message. Start it again with
       `docker compose start home-1`.
 
 ## WP6 Power link

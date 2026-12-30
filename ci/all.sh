@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -m unittest discover -s tests -q
-for test in unit version_check hub_check door_check switching visit_check "$@"; do
+for test in unit version_check hub_check door_check portal_check switching visit_check "$@"; do
   echo "== $test"
   python3 "ci/$test.py" > "ci/last-$test.log" 2>&1 || { grep -E "FAIL|error" "ci/last-$test.log" | head -20; exit 1; }
   echo "$(grep -c '^ok\| PASSED$' "ci/last-$test.log") checks, $(tail -n 5 "ci/last-$test.log" | grep PASS)"

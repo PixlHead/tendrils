@@ -162,7 +162,7 @@ def render(instances, system, plan, template, shared="", pack="", plugins=""):
                 "    environment:", f'      MEMORY: "{heap}G"', f'      MOTD: "Tendrils {name}"',
                 f'      TENDRILS_SERVER: "{name}"', f'      TENDRILS_PACK_VERSION: "{pack}"',
                 f'      SHARED_HASH: "{shared}"   # restarts the server when mods or config change',
-                *(['      LEVEL_TYPE: "tendrils:hub"   # an empty world, from the mod'] if name == "hub" else []),
+                *(['      LEVEL_TYPE: "tendrils:hub"   # the barren world, from the mod'] if name == "hub" else []),
                 "    volumes:", f"      - ./data/{name}:/data"]
     return "\n".join(out) + "\n", velocity
 

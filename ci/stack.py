@@ -252,6 +252,10 @@ class Server(Process):
             self.command(f"execute {prefix} {condition} run say {word}-{self.marks}")
         return self.wait_log(rf"(yes|no)-{self.marks}\b", 10)[1] == "yes"
 
+    def hub_spawn(self):
+        """Where players arrive in the hub. It depends on the terrain."""
+        return tuple(int(n) for n in self.wait_log(r"The hub's spawn is at (-?\d+) (-?\d+) (-?\d+)", 10).groups())
+
     def report(self):
         """What the driver's test link has counted on this server."""
         found = self.command("citest report", r"CITEST report (\{.*\})")

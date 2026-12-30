@@ -9,8 +9,9 @@ Nothing here is deployed. These tests share CPU cores and use a throwaway passwo
 | `version_check.py` | A client with the wrong versions is refused with a clear message | 2 min |
 | `hub_check.py` | A real client can't leave the hub, damage its spawn, or lose items in the void | 2 min |
 | `door_check.py` | A home refuses strangers itself, also when the proxy or the database lets it down | 1 min |
+| `portal_check.py` | The way home: ore, key, portal, who may go through, and no shortcuts | 1 min |
 | `switching.py [switches]` | A real client switches servers through the real Velocity and Proxy Compatible Forge, with the templates from `proxy/` and `shared/` | 2 min |
-| `visit_check.py` | Two players: `/home`, `/visit`, refused visits, invitations, and a home that crashes | 2 min |
+| `visit_check.py` | Two players: `/visit`, refused visits, invitations, and a home that crashes | 2 min |
 | `power.py [minutes] [seed] [kill]` | Real Powah Ender Cells in both worlds: power out equals power in, also when a home goes offline. With `kill`, servers are killed instead, also right between writing Powah's file and the ledger | As long as you ask, plus 1 min |
 | `crash.py [rounds] [seed]` | Killing servers and the database at random loses and duplicates nothing | 7 min for 20 rounds |
 

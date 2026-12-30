@@ -27,7 +27,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** /home, /visit and /hub, for everyone. They work the same on every server. */
+/**
+ * /home, /visit and /hub. They work the same on every server.
+ *
+ * /home itself only takes operators anywhere. Everyone else has to earn the way: see
+ * {@link dev.tendrils.rift.Portals}.
+ */
 public final class TravelCommands {
     private TravelCommands() {}
 
@@ -65,7 +70,10 @@ public final class TravelCommands {
     private static Runnable goHome(TendrilsServer server, ServerPlayer player) throws Exception {
         String home = homeOf(server, player);
         if (home.equals(server.settings().server())) throw new Refusal("You're already home.");
-        return () -> ProxyLink.connect(player, home);
+        return () -> {
+            if (server.minecraft().getPlayerList().isOp(player.getGameProfile())) ProxyLink.connect(player, home);
+            else say(player, "The only way home is through a portal in the shared world. Make a Rift Key to open one.");
+        };
     }
 
     private static Task visit(String name) {
@@ -77,6 +85,10 @@ public final class TravelCommands {
             // The home checks again. This is only to say no without a loading screen.
             if (!server.homes().mayVisit(owner.id(), player.getUUID())) {
                 throw new Refusal("You need an invitation from " + owner.name() + ".");
+            }
+            // Or two friends could skip the work by living in each other's worlds.
+            if (!server.homes().hasPortal(owner.id())) {
+                throw new Refusal(owner.name() + " hasn't opened a portal to their world yet.");
             }
             return () -> ProxyLink.connect(player, home);
         };

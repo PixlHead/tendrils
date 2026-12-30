@@ -1,0 +1,92 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "minecraft:block/deepslate",
+    "stone": "minecraft:block/deepslate",
+    "rift": "tendrils:block/rift_ore_overlay"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#stone",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#stone",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#stone",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#stone",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#stone",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#stone",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 7,
+        "sky_light": 0
+      },
+      "faces": {
+        "down": {
+          "texture": "#rift",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#rift",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#rift",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#rift",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#rift",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#rift",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

@@ -201,11 +201,20 @@ wrong version is refused with that message.
 A void world with a protected spawn, first-join handling and respawns. Block every way
 out to the hub's other dimensions: portals, teleport pads, commands and items.
 
-The world type `tendrils:hub` makes the hub's three dimensions empty, and the mod keeps
-players and items in the first one. A world's type can't change once it exists.
+The owner wants it barren and hard: players survive there and collect resources to open a portal
+to their own world. The world type `tendrils:hub` makes the first dimension from
+`tendrils:barrens` (terrain and biome) and leaves the other two empty, and the mod keeps players
+and items in the first one. A world's type can't change once it exists. Spawn is the nearest flat
+place to 0, 0. The hub remembers where that is.
+
+The biome is in no biome tags on purpose, and the ore isn't in `c:ores`: other mods use those tags
+to add their ores and structures, and to make ores out of nothing.
 
 ### WP5 Home and visiting
-`/home`, `/visit <player>`, invites and trust lists. Disable the proxy's `/server` command
+The way home is a portal in the hub, opened with a Rift Key (`mod/.../rift`). The key takes about
+one evening, and is used up. `/hub` is free. `/home` only takes operators home, and nobody can be
+visited before they have opened a portal, or two friends could skip the work by swapping worlds.
+Also `/visit <player>`, invites and trust lists. Disable the proxy's `/server` command
 for players, because it lets anyone enter any home. Homes also check access themselves,
 so a proxy mistake doesn't let strangers in. Arrive at the owner's visitor spot.
 
@@ -290,4 +299,5 @@ How `mod/.../transfer` does this:
 - Quest progress stays on each server.
 - Removing a line from `instances.conf` stops that server but keeps `data/<name>`.
 - Changing `CORES_PER_INSTANCE`, or the order of `instances.conf`, restarts servers.
-- The mod ID `tendrils` is saved into worlds. Don't change it once anyone has played.
+- The mod ID `tendrils` is saved into worlds, and so are the names of its blocks and items. Don't change
+  them once anyone has played.

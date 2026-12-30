@@ -29,6 +29,7 @@ def run():
     client.send("command home")
     client.wait("no home yet", lambda s: any("don't have your own world" in c for c in s["chat"]))
     hub.command("tendrils home assign home-1 Alex", "now belongs to Alex")
+    hub.command("op Alex", "Made Alex a server operator")      # /home is for operators only
 
     slowest = 0
     for n in range(switches):
