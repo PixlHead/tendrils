@@ -296,6 +296,8 @@ How `mod/.../transfer` does this:
   in `base.yml` is only used when the pack is unpacked: changing it does nothing to a server that exists.
 - `level.dat` and player files are still replaced while saving is off. `backup.sh` allows for that.
 - Docker's published ports can bypass `ufw`. Don't rely on `ufw` to hide the proxy.
+- Minecraft's client starts receiving before it can send when it changes servers, and about 1 in 200
+  switches broke on that. `ClientProtocolMixin` fixes the order, so it only works for players with the current jar.
 - Quest progress stays on each server.
 - Removing a line from `instances.conf` stops that server but keeps `data/<name>`.
 - Changing `CORES_PER_INSTANCE`, or the order of `instances.conf`, restarts servers.
