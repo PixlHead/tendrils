@@ -26,6 +26,12 @@ final class Schema {
             ends_at DATETIME NULL,
             PRIMARY KEY (owner, guest)
         )""",
+        // Who has opened a portal to their home. Before that, nobody can visit it either.
+        """
+        CREATE TABLE IF NOT EXISTS portals (
+            owner CHAR(36) PRIMARY KEY,
+            opened_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
         """
         CREATE TABLE IF NOT EXISTS players (
             id CHAR(36) PRIMARY KEY,

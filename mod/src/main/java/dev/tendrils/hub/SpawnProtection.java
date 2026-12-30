@@ -2,6 +2,7 @@ package dev.tendrils.hub;
 
 import dev.tendrils.Config;
 import dev.tendrils.Tendrils;
+import dev.tendrils.rift.RiftContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +32,7 @@ public final class SpawnProtection {
     /** Blocks that anyone may use at spawn. Using one can't change it for good. */
     private static final TagKey<Block> USABLE = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(Tendrils.MOD_ID, "usable_at_spawn"));
+    public static final String NO_PORTAL = "Spawn is protected. Open your portal further out.";
     private static final int PISTON_REACH = 13;      // a piston and the 12 blocks it can push
 
     private SpawnProtection() {}
@@ -61,8 +63,8 @@ public final class SpawnProtection {
     public static boolean covers(LevelAccessor level, BlockPos pos) {
         if (!(level instanceof Level l) || !HubWorld.isHubWorld(l)) return false;
         int radius = Config.SPAWN_RADIUS.get();
-        return radius > 0 && Math.abs(pos.getX() - HubWorld.SPAWN.getX()) <= radius
-                && Math.abs(pos.getZ() - HubWorld.SPAWN.getZ()) <= radius;
+        return radius > 0 && Math.abs(pos.getX() - HubWorld.spawn().getX()) <= radius
+                && Math.abs(pos.getZ() - HubWorld.spawn().getZ()) <= radius;
     }
 
     /** True if this entity may not change this block. Machines and fake players count as strangers. */
@@ -73,7 +75,9 @@ public final class SpawnProtection {
 
     /** For {@link dev.tendrils.mixin.ServerLevelMixin}. Buckets and spawn eggs ask this and send no event. */
     public static boolean forbidsUse(Level level, BlockPos pos, Player player) {
-        return forbids(level, pos, player) && !level.getBlockState(pos).is(USABLE);
+        if (!forbids(level, pos, player) || level.getBlockState(pos).is(USABLE)) return false;
+        if (player.isHolding(RiftContent.RIFT_KEY.get())) HubWorld.tell(player, NO_PORTAL);
+        return true;
     }
 
     private static void guard(ICancellableEvent event, LevelAccessor level, BlockPos pos, Entity who) {

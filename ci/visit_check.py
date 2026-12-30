@@ -2,7 +2,7 @@
 """Two players, two homes and the hub, through the real proxy: visits, refusals and invitations."""
 import sys, time
 import plugin
-from stack import Checks, Client, Database, DRIVER, Failure, JAR, Proxy, Server
+from stack import Checks, Client, Database, DRIVER, Failure, JAR, Proxy, Server, player_id
 
 things = []
 check = Checks()
@@ -29,6 +29,7 @@ def run():
         time.sleep(1)
     hub.command("tendrils home assign home-1 Alex", "now belongs to Alex")
     hub.command("tendrils home assign home-2 Steve", "now belongs to Steve")
+    floor = hub.hub_spawn()[1]
 
     def go(client, command, server):
         after = len(server.log())
@@ -40,10 +41,12 @@ def run():
         return client.wait(f"'{text}'", lambda s: any(text in c for c in s["chat"]), seconds)
 
     def in_hub(client):
-        return client.wait("the hub", lambda s: s["playing"] and s["screen"] is None and abs(s["y"] - 65) < 2, 40)
+        return client.wait("the hub", lambda s: s["playing"] and s["screen"] is None and abs(s["y"] - floor) < 2, 40)
 
+    # portal_check.py tests the real way home. Here, Alex takes the operator's shortcut.
+    hub.command("op Alex", "Made Alex a server operator")
     go(alex, "home", home1)
-    check(True, "/home leads home")
+    check(True, "/home leads operators home")
     home1.command("fill 100 -61 100 110 -61 110 stone")
     home1.command("tp Alex 105.5 -60 105.5 90 0")
     alex.wait("the visitor spot", lambda s: abs(s["x"] - 105.5) < 1)
@@ -65,6 +68,12 @@ def run():
     check(steve.send("state")["playing"] and "Steve joined" not in home1.log()[before:],
           "if the hub sends a stranger anyway, the home refuses, and they stay in the hub", s)
 
+    alex.send("command home invite Steve")
+    steve.chat.clear()
+    steve.send("command visit Alex")
+    told(steve, "Alex hasn't opened a portal to their world yet")
+    check(True, "nobody can visit a world before its owner has opened a portal to it")
+    db.sql(f"INSERT INTO portals (owner) VALUES ('{player_id('Alex')}')")
     alex.send("command home invite Steve")
     told(alex, "Invited Steve")
     told(steve, "Alex invited you to their home. Type /visit Alex")

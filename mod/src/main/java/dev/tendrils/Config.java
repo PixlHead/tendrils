@@ -9,7 +9,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPAWN_RADIUS = B
             .comment("Blocks around the hub's spawn, in every direction, that players can't change.",
                     "Operators in creative mode can.")
-            .defineInRange("hub.protectedSpawnRadius", 48, 0, 1000);
+            .defineInRange("hub.protectedSpawnRadius", 16, 0, 1000);
 
     public static final ModConfigSpec.IntValue INVITE_MINUTES = B
             .comment("How long an invitation to a home lasts. Trusted players can always come in.")

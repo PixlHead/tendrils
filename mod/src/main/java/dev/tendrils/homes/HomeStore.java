@@ -55,6 +55,18 @@ public final class HomeStore {
         return db.transaction(c -> first(c, "SELECT server FROM homes WHERE owner = ?", owner.toString()));
     }
 
+    /** Safe to repeat. */
+    public void openedPortal(UUID owner) throws Exception {
+        db.transaction(c -> {
+            run(c, "INSERT IGNORE INTO portals (owner) VALUES (?)", owner.toString());
+            return null;
+        });
+    }
+
+    public boolean hasPortal(UUID owner) throws Exception {
+        return db.transaction(c -> first(c, "SELECT owner FROM portals WHERE owner = ?", owner.toString())).isPresent();
+    }
+
     public List<UUID> owners() throws Exception {
         return db.transaction(c -> {
             List<UUID> owners = new ArrayList<>();
