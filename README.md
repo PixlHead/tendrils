@@ -36,7 +36,7 @@ Every player needs two things, or the server refuses them and says why:
 
 - ATM10 8.8, the same version as the server. Leave Better Compatibility Checker on.
 - `tendrils.jar` from `shared/mods/`, in the `mods` folder of their ATM10 instance.
-  Give everyone the new file whenever it changes.
+  Give everyone the new file whenever it changes. Its version changes too, so old copies are refused.
 
 Add this machine's IP address in
 Multiplayer. You arrive in the hub.
@@ -111,4 +111,5 @@ instead of guessing. `tendrils status` in a server's console shows why.
   the real network.
 - Keep `secrets/` and `proxy/forwarding.secret` private, and never commit them.
 - Backups go to `backups/` on the same disk. Copy them somewhere else too.
+- `./try.sh back` returns to the last approved version if a new one doesn't work.
 - `docker compose down` stops everything and keeps your worlds.

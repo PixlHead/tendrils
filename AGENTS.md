@@ -44,13 +44,13 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `plan.py` | Assigns cores, checks memory, writes `compose.yaml` and the proxy config |
 | `base.yml` | Settings shared by all servers |
 | `setup.sh` | First-time setup, safe to repeat |
-| `try.sh` | Halo only: tries a branch and saves a report |
+| `try.sh` | Halo only: tries a branch and saves a report. `./try.sh back` returns to `master` |
 | `deploy.sh` | **The only way to deploy**: test, plan, back up, start, verify |
 | `mod/` | The Tendrils mod: Java 21, built with Gradle |
 | `ci/` | Cloud tests with real servers, a real client and a real database. See `ci/README.md` |
 | `check.py` | Read-only check of the running network |
-| `backup.sh` | Backs up worlds without stopping servers |
-| `tests/` | Unit tests for the planner and the core check |
+| `backup.sh` | Backs up worlds without stopping servers, on the system cores |
+| `tests/` | Unit tests for the planner, the checks and the scripts, and whether the jar is up to date |
 | `HALO_CHECKS.md` | Everything the owner still has to test on the Halo |
 
 WP3, WP4, WP5 and WP6 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
@@ -106,6 +106,8 @@ real ATM10, or that R1 is met. Say "passed in the cloud, needs a Halo check".
    "Should work" is not done.
 4. Put the built mod in the branch as `shared/mods/tendrils.jar`, always with that name.
    The Halo doesn't build anything. Servers restart when that file changes.
+   `python3 ci/unit.py` does this. The version ends in a hash of the sources, so every change gives
+   a new version that players need, and `tests/` fails if the jar is older than the sources.
 5. At the end of a wave, stop. Give the owner a short checklist: what changed, what to try
    in the game, and what a pass looks like. Then wait for the Halo report, unless the
    owner has said to carry on without it.
@@ -122,7 +124,8 @@ The owner runs `./try.sh dev`. It fetches the branch, shows what changed, runs
 - `./deploy.sh` is the only way to deploy. Run it when nobody is playing.
 - Once real players have progress, add `test-home` to the end of `instances.conf` and try new
   features there first. It uses a normal slot, so it counts toward cores and memory.
-- If a deployment fails, go back to `master` and redeploy. Restoring a world backup is G4.
+- If a deployment fails, run `./try.sh back`. It also removes Tendrils' own jars from `data/`:
+  the server image never removes old mods, and versions without Tendrils can't run with them. Restoring a world backup is G4.
 - Scheduled jobs may run `check.py`, `backup.sh` and reports. They must not deploy,
   update versions or delete anything.
 
@@ -280,6 +283,9 @@ How `mod/.../transfer` does this:
   access point in the same place, a visitor's terminal can open the wrong network.
   Don't hand out template worlds with prebuilt AE2.
 - Better Compatibility Checker ships in ATM10 but breaks with the proxy. It's disabled on servers.
+  Its file name changes between releases, so `check.py` looks for the mod's ID, `bcc`. The pattern
+  in `base.yml` is only used when the pack is unpacked: changing it does nothing to a server that exists.
+- `level.dat` and player files are still replaced while saving is off. `backup.sh` allows for that.
 - Docker's published ports can bypass `ufw`. Don't rely on `ufw` to hide the proxy.
 - Quest progress stays on each server.
 - Removing a line from `instances.conf` stops that server but keeps `data/<name>`.

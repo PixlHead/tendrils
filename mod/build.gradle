@@ -2,9 +2,16 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.152'
 }
-version = mod_version
+// Ends in a hash of the sources, so that every change gives a new version. Servers refuse
+// players with another version, and tests/test_jar.py checks that the jar is up to date.
+version = mod_version + '+' + sourceHash()
 group = 'dev.tendrils'
 base { archivesName = 'tendrils' }
+jar { archiveFileName = 'tendrils.jar' }
+tasks.withType(AbstractArchiveTask).configureEach {      // the same sources give the same file
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets {
@@ -60,3 +67,12 @@ test {
     testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+/** Must stay the same as source_hash() in tests/test_jar.py. */
+String sourceHash() {
+    def sha = { byte[] bytes -> java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() }
+    def files = fileTree('src/main').files + [file('build.gradle'), file('gradle.properties')]
+    def lines = files.collectEntries { [projectDir.toPath().relativize(it.toPath()).toString(), it] }.sort()
+            .collect { path, f -> "$path ${sha(f.bytes)}\n" }
+    return sha(lines.join('').getBytes('UTF-8')).take(8)
+}

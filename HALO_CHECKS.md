@@ -12,6 +12,7 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
       is merged into `master`, run this first, also before `./setup.sh`:
       `git fetch origin && git checkout --detach origin/dev`
       Pass: `./try.sh dev` lists the changes instead of stopping with an error.
+      Ignore the old advice to rename `master` to `main`. It isn't needed.
 - [ ] Put `ServerFiles-8.8.zip` in `pack/` and run `./setup.sh` (gate G1).
       Pass: it ends with `Ready.`
 
@@ -25,6 +26,13 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
       `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. Then switch 20 times
       with `/home` and `/hub`.
       Pass: no disconnects.
+- [ ] **Better Compatibility Checker is off.** Look at `./check.py` after the first boot.
+      Pass: `incompatible mod is off` says `ok` for every server. If not, run the command it shows,
+      and send the agent the file name.
+- [ ] **Backup while running.** Run `./backup.sh` while both servers are running.
+      Pass: it prints a file for the database, the hub and `home-1`, and no errors.
+- [ ] **Go back.** Run `./try.sh back`, and then `./try.sh dev` again.
+      Pass: both end with `PASS`, and your worlds are unchanged.
 - [ ] **Load.** While a script loads terrain in the hub, run `./check.py` and watch the tick
       time in `home-1`. Pass: `PASS`, and `home-1` keeps its normal tick time.
 

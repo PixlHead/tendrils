@@ -16,8 +16,8 @@ try:
 finally:
     db.kill()
 if code == 0:
-    (built,) = [j for j in (stack.REPO / "mod/build/libs").glob("tendrils-*.jar")]
+    built = stack.REPO / "mod/build/libs/tendrils.jar"
     shutil.copy(built, stack.JAR)
     print(f"built {plugin.build().relative_to(stack.REPO)}")
-    print(f"PASS  {built.name} -> {stack.JAR.relative_to(stack.REPO)}")
+    print(f"PASS  Tendrils {stack.mod_version()} -> {stack.JAR.relative_to(stack.REPO)}")
 sys.exit(code)

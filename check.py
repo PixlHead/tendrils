@@ -3,7 +3,7 @@
 
 Exits 0 only if everything passes. Changes nothing.
 """
-import json, subprocess, sys, time
+import json, re, subprocess, sys, time, zipfile
 from pathlib import Path
 from plan import HERE, parse_cpus, read_cores
 
@@ -41,6 +41,22 @@ def game_thread_cpus(pid, seconds=3.0, proc="/proc"):
                     return seen
                 time.sleep(0.05)
     return None
+
+
+def jars_with_mod(folder, mod_id):
+    """Jars that contain this mod. Looks inside them, because file names change between releases."""
+    found = []
+    for jar in sorted(Path(folder).glob("*.jar")):
+        try:
+            with zipfile.ZipFile(jar) as z:
+                text = z.read("META-INF/neoforge.mods.toml").decode(errors="replace")
+        except (KeyError, zipfile.BadZipFile):
+            continue        # a library, or not a mod for NeoForge
+        # Only the [[mods]] parts: a dependency on the mod has a modId too.
+        if any(re.search(rf"""^\s*modId\s*=\s*["']{re.escape(mod_id)}["']""", part, re.M)
+               for part in text.split("[[") if part.startswith("mods]]")):
+            found.append(jar)
+    return found
 
 
 def overlaps(allowed, cores):
@@ -95,8 +111,10 @@ def main():
         mods = [p.name.lower() for p in (data / "mods").glob("*.jar")]
         report(any("proxy" in m and "compatible" in m for m in mods),
                "forwarding mod installed", "Proxy Compatible Forge is missing")
-        report(not any("compatibility" in m and "checker" in m for m in mods),
-               "incompatible mod is off", "Better Compatibility Checker is still on")
+        checker = [str(p.relative_to(HERE)) for p in jars_with_mod(data / "mods", "bcc")]
+        report(not checker, "incompatible mod is off",
+               "Better Compatibility Checker is still on. Rename it, then restart this server: "
+               + "; ".join(f"mv '{p}' '{p}.disabled'" for p in checker))
         conf = data / "config/proxy-compatible-forge.toml"
         report(conf.exists() and secret in conf.read_text(),
                "secret matches the proxy", "secret doesn't match: run ./deploy.sh")

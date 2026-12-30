@@ -3,7 +3,7 @@
 For cloud tests only. It isn't deployed, it shares CPU cores, and the proxy runs in
 offline mode. None of that may be copied to base.yml or proxy/.
 """
-import functools, hashlib, json, os, re, shutil, signal, socket, subprocess, time, uuid
+import functools, hashlib, json, os, re, shutil, signal, socket, subprocess, time, uuid, zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -14,7 +14,6 @@ MODDEV = REPO / "mod/build/moddev"
 JAR = REPO / "shared/mods/tendrils.jar"
 DRIVER = REPO / "mod/build/ci/tendrils-ci-driver.jar"
 PACK_VERSION = "8.8"
-MOD_VERSION = re.search(r"mod_version=(\S+)", (REPO / "mod/gradle.properties").read_text())[1]
 FORWARDING_SECRET = "ci-only"
 DB_PORT = 33306
 DB_PASSWORD = "ci-only"          # a throwaway database that only listens on this machine
@@ -22,6 +21,12 @@ DB_PASSWORD = "ci-only"          # a throwaway database that only listens on thi
 
 class Failure(Exception):
     pass
+
+
+def mod_version():
+    """The version in the built jar."""
+    with zipfile.ZipFile(JAR) as z:
+        return re.search(r'(?m)^version = "(.+)"', z.read("META-INF/neoforge.mods.toml").decode())[1]
 
 
 import downloads      # noqa: E402  it uses the names above

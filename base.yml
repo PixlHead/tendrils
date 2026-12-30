@@ -16,8 +16,9 @@ services:
       VERSION: "1.21.1"
       NEOFORGE_VERSION: "${NEOFORGE_VERSION}"
       GENERIC_PACK: "/pack/${SERVER_PACK}"
-      # Shipped in ATM10, but listed as incompatible by Proxy Compatible Forge.
-      GENERIC_PACKS_DISABLE_MODS: "*etter*ompatibility*hecker*.jar"
+      # Better Compatibility Checker, under every name it has had. It's shipped in ATM10, but
+      # listed as incompatible by Proxy Compatible Forge. Only used when the pack is unpacked.
+      GENERIC_PACKS_DISABLE_MODS: "*[Bb]etter*[Cc]ompat*[Cc]hecker*.jar [Bb][Cc][Cc]-*.jar"
       # Lets NeoForge accept players from Velocity.
       MODRINTH_PROJECTS: "proxy-compatible-forge"
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"

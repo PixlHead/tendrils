@@ -2,9 +2,10 @@
 """Joins a real server with a real client, using right and wrong versions."""
 import sys
 import downloads
-from stack import Client, Database, DRIVER, Failure, JAR, MOD_VERSION, Server
+from stack import Client, Database, DRIVER, Failure, JAR, Server, mod_version
 
 things = []
+MOD_VERSION = mod_version()
 
 
 def run():
