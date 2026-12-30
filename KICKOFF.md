@@ -8,12 +8,12 @@ it needs about 31 GB of memory for just the hub and one home.
 
 Make an empty **private** repository, then in this folder:
 
-    git init -b main
+    git init -b master
     git add .
     git commit -m "Tendrils starting point"
     git remote add origin git@github.com:YOU/tendrils.git
-    git push -u origin main
-    git push origin main:dev
+    git push -u origin master
+    git push origin master:dev
 
 `.gitignore` already leaves out your password file, worlds, backups and the server pack.
 
@@ -46,7 +46,7 @@ Paste this. Remove the EULA line if you don't accept it (https://aka.ms/Minecraf
 > and build an empty mod, and tell me what is blocked or unclear in AGENTS.md.
 > Then build WP3. While you do that, I'll run WP0 on my server.
 >
-> Use a separate agent and branch for each work package. Merge into `dev`, never `main`.
+> Use a separate agent and branch for each work package. Merge into `dev`, never `master`.
 > R1 (dedicated cores for every server) is mandatory. Ask me at gates G1 to G7.
 > At the end of each wave, stop and give me a checklist to test in the game.
 
@@ -58,6 +58,6 @@ First time only: clone the repository, put `ServerFiles-8.8.zip` in `pack/`, and
 1. Run `./deploy.sh` for WP0, and do the 20-switch test in `README.md`.
 2. After each wave, run `./try.sh dev` when nobody is playing.
 3. Do the agent's in-game checklist.
-4. If it all passes, merge `dev` into `main`. If not, paste the report to the agent.
+4. If it all passes, merge `dev` into `master`. If not, paste the report to the agent.
 
 `try.sh` runs the agent's code on your machine. It shows what changed and asks first.

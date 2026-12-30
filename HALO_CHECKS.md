@@ -8,10 +8,10 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
 
 ## Before the first check
 
-- [ ] **The repository needs a branch called `main`.** GitHub only has `master`, and `try.sh`
-      compares against `origin/main`, so it stops with an error.
-      Steps: on GitHub, open Settings > General > Default branch and rename `master` to `main`.
-      Pass: `git ls-remote --heads origin main` prints one line.
+- [ ] **Get the new `try.sh`.** The copy on `master` looks for a branch that doesn't exist. Until `dev`
+      is merged into `master`, run this first, also before `./setup.sh`:
+      `git fetch origin && git checkout --detach origin/dev`
+      Pass: `./try.sh dev` lists the changes instead of stopping with an error.
 - [ ] Put `ServerFiles-8.8.zip` in `pack/` and run `./setup.sh` (gate G1).
       Pass: it ends with `Ready.`
 

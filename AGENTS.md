@@ -99,7 +99,7 @@ real ATM10, or that R1 is met. Say "passed in the cloud, needs a Halo check".
 
 ## How to work
 
-1. One coordinator owns this file and merges into `dev`. Only the owner merges `dev` into `main`.
+1. One coordinator owns this file and merges into `dev`. Only the owner merges `dev` into `master`.
 2. Each worker takes one work package on its own branch, and edits only the paths that
    package owns. Ask the coordinator for anything else.
 3. Merge a package into `dev` when its cloud checks pass. Show the output.
@@ -122,7 +122,7 @@ The owner runs `./try.sh dev`. It fetches the branch, shows what changed, runs
 - `./deploy.sh` is the only way to deploy. Run it when nobody is playing.
 - Once real players have progress, add `test-home` to the end of `instances.conf` and try new
   features there first. It uses a normal slot, so it counts toward cores and memory.
-- If a deployment fails, go back to `main` and redeploy. Restoring a world backup is G4.
+- If a deployment fails, go back to `master` and redeploy. Restoring a world backup is G4.
 - Scheduled jobs may run `check.py`, `backup.sh` and reports. They must not deploy,
   update versions or delete anything.
 
