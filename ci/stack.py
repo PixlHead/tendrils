@@ -138,6 +138,22 @@ def game_command(kind, heap):
     return [JAVA_21, f"-Xmx{heap}", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", *game_files(kind)]
 
 
+class Checks:
+    """Collects results, so that one failure doesn't hide the next."""
+
+    def __init__(self):
+        self.failed = 0
+
+    def __call__(self, ok, what, detail=""):
+        self.failed += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {what}" + ("" if ok or not detail else f"  ({detail})"), flush=True)
+        return ok
+
+    def finish(self):
+        if self.failed:
+            raise Failure(f"{self.failed} checks failed")
+
+
 class Server(Process):
     """A bare NeoForge server. Its name decides its role, like in the real network."""
 
@@ -177,6 +193,13 @@ class Server(Process):
         self.process.stdin.flush()
         return self.wait_log(expect, seconds, after) if expect else None
 
+    def test(self, condition):
+        """Whether an "execute if" condition is true, for example "block 0 64 0 minecraft:stone"."""
+        self.marks = getattr(self, "marks", 0) + 1
+        for word, prefix in (("yes", "if"), ("no", "unless")):
+            self.command(f"execute {prefix} {condition} run say {word}-{self.marks}")
+        return self.wait_log(rf"(yes|no)-{self.marks}\b", 10)[1] == "yes"
+
     def report(self):
         """What the driver's test link has counted on this server."""
         found = self.command("citest report", r"CITEST report (\{.*\})")
@@ -189,6 +212,7 @@ class Client(Process):
     def __init__(self, player="Alex", port=25599, display=77, mods=(JAR, DRIVER), pack_version=PACK_VERSION, java=()):
         super().__init__(f"client-{player.lower()}")
         self.player, self.port, self.display, self.screen = player, port, display, None
+        self.chat = []
         self.java = [f"-Dtendrils.ci.port={port}", *java]
         (self.dir / "mods").mkdir()
         (self.dir / "config").mkdir()
@@ -222,17 +246,17 @@ class Client(Process):
         state = json.loads(self.lines.readline())
         if "error" in state:
             raise Failure(f"client: {command}: {state['error']}")
+        self.chat += state["chat"]
+        state["chat"] = list(self.chat)
         return state
 
     def wait(self, what, check, seconds=30):
-        """Waits for a state. Chat that arrives while waiting is collected in it."""
-        chat, last = [], {}
+        """Waits for a state. Its "chat" has every message since connecting, or since chat.clear()."""
+        last = {}
 
         def look():
             nonlocal last
             last = self.send("state")
-            chat.extend(last["chat"])
-            last["chat"] = list(chat)
             return last if check(last) else None
         try:
             return wait_for(what, look, seconds, alive=self.process)
@@ -240,6 +264,7 @@ class Client(Process):
             raise Failure(f"{e}; the client was at {last}")
 
     def connect(self, port, seconds=60):
+        self.chat.clear()
         self.send(f"connect 127.0.0.1:{port}")
         return self.wait("joining or being refused", lambda s: s["playing"] or "disconnected" in s, seconds)
 

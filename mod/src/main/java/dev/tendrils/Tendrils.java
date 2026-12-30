@@ -1,12 +1,14 @@
 package dev.tendrils;
 
 import com.mojang.logging.LogUtils;
+import dev.tendrils.hub.HubWorld;
 import dev.tendrils.server.AdminCommands;
 import dev.tendrils.server.TendrilsServer;
 import dev.tendrils.version.VersionGate;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -21,7 +23,9 @@ public final class Tendrils {
     public Tendrils(IEventBus modBus, ModContainer container) {
         version = container.getModInfo().getVersion().toString();
         modBus.addListener(VersionGate::announce);
+        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         TendrilsServer.register(NeoForge.EVENT_BUS);
+        HubWorld.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(AdminCommands::register);
     }
 
