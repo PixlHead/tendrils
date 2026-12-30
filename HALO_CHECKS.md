@@ -23,9 +23,9 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
 - [ ] **Dedicated cores (R1).** Run `./check.py` while both servers are running.
       Pass: `every server has its own physical cores` says `ok`.
 - [ ] **Switching (G2).** Join with ATM10 8.8 and `tendrils.jar`. Give yourself the home, with
-      `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. Make yourself an
-      operator on both servers, because `/home` is for operators only. Then switch 20 times with
-      `/home` and `/hub`.
+      `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. While you're in
+      the hub, make yourself an operator there, because `/home` is for operators only:
+      `docker compose exec hub rcon-cli op YourName`. Then switch 20 times with `/home` and `/hub`.
       Pass: no disconnects.
 - [ ] **Better Compatibility Checker is off.** Look at `./check.py` after the first boot.
       Pass: `incompatible mod is off` says `ok` for every server. If not, run the command it shows,
