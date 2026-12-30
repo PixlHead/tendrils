@@ -76,6 +76,12 @@ def run():
         found = hub.command(at(f"fill -60 -30 -60 60 40 60 air replace minecraft:{block}"), r"Successfully filled|No blocks", 20)
         check(found[0] == "No blocks", f"nothing friendly there: no {block}")
 
+    x, _, z = spawn
+    found = hub.command(f"fill {x - 60} -64 {z - 60} {x + 60} -55 {z + 60} air replace minecraft:bedrock",
+                        r"Successfully filled|No blocks", 20)
+    check(found[0] == "No blocks" and hub.test(f"block {x} -64 {z} minecraft:deepslate"),
+          "the bottom is deepslate, without bedrock")
+
     # ---- ways out ----
     for dimension in ("the_nether", "the_end"):
         stays(client, hub, f"a command to {dimension}",

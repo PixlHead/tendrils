@@ -79,8 +79,9 @@ on its buffer when your home is offline. Use another channel for power you want 
 
 ## The hub
 
-The hub is a barren world: end stone, dead trees, no animals, no villages, no rain, and monsters
-at night. To get to your own world:
+The hub is a barren world under a black sky: end stone, dead trees, no animals, no villages, no
+rain, and monsters at night. There's no bedrock: dig through the bottom and you fall out, and
+wake up at spawn with all your items. To get to your own world:
 
 1. Survive. Wood comes from the dead trees and food from chorus fruit. The only water is ice, in
    pockets in the stone below. Iron, coal, gold, diamonds and redstone are where you'd expect them.

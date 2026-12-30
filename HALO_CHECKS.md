@@ -61,8 +61,8 @@ Passed in the cloud, needs a real check. The cloud used bare NeoForge servers wi
 Passed in the cloud, needs a real check. The cloud couldn't test any ATM10 item or block.
 
 - [ ] **Barren world.** Join the hub for the first time.
-      Pass: a small platform between end stone hills and dead trees, and a welcome message.
-      If the world is empty or green, it was made before this version. Ask the agent before
+      Pass: a small platform between end stone hills and dead trees, a black sky also at noon, and a
+      welcome message. If you use shaders, look with them on and off. If the world is empty or green, it was made before this version. Ask the agent before
       deleting anything (gate G4).
 - [ ] **Nothing from other mods.** Fly around as an operator in spectator mode for a few minutes,
       also underground.
@@ -83,7 +83,8 @@ Passed in the cloud, needs a real check. The cloud couldn't test any ATM10 item 
       other tool that breaks an area, a building gadget, a quarry or digital miner placed just
       outside, and explosives.
       Pass: nothing at spawn changes. Further out, building works.
-- [ ] **Fall into the void.** As an operator, type `/tp ~ -100 ~`.
+- [ ] **Fall into the void.** Dig through the bottom of the world, at height -64. There's no bedrock.
+      Or, as an operator, type `/tp ~ -100 ~`.
       Pass: you're back at spawn, alive, with all your items.
 
 ## WP5 Home and visiting
