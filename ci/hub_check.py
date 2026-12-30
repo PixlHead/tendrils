@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Uses a real client to try to leave the hub, and to damage its spawn."""
 import sys, time
-from stack import Checks, Client, Database, DRIVER, Failure, JAR, Server
+from stack import Checks, Client, Database, DRIVER, Failure, JAR, Server, player_id
 
 things = []
 check = Checks()
@@ -32,6 +32,8 @@ def run():
 
     # A save from before Tendrils: the player logged out in the Nether.
     early = Server("home-9", 25701, [JAR, DRIVER], properties=HUB); things.append(early); early.start()
+    early.wait_log("Transfers are ready", 30)
+    db.sql(f"INSERT INTO homes VALUES ('home-9', '{player_id(NAME)}')")      # or its door stays shut
     client.connect(early.port)
     early.command(f"gamemode creative {NAME}")
     early.command(f"execute in minecraft:the_nether run tp {NAME} 0 100 0", "Teleported")
@@ -39,6 +41,7 @@ def run():
     early.command(f"gamemode survival {NAME}")
     client.send("leave")
     early.stop()
+    db.sql("DELETE FROM homes")
 
     # The same world, now as the hub.
     (early.dir / "world").rename(things[0].dir.parent / "old-world")

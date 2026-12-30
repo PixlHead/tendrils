@@ -13,3 +13,5 @@ reports/
 .gradle/
 build/
 ci/work/
+ci/work-downloads/
+ci/last-*.log

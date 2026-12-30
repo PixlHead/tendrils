@@ -134,18 +134,22 @@ def join(cpus):
 
 def shared_hash(shared):
     """Changes whenever a mod jar or shared config file does."""
+    return files_hash(shared, ("config", "mods"))
+
+
+def files_hash(shared, folders):
     digest = hashlib.sha256()
-    for folder in ("config", "mods"):
+    for folder in folders:
         for f in sorted((Path(shared) / folder).rglob("*")):
             if f.is_file() and f.name != ".gitkeep":
                 digest.update(str(f.relative_to(shared)).encode() + b"\0" + f.read_bytes())
     return digest.hexdigest()[:16]
 
 
-def render(instances, system, plan, template, shared="", pack=""):
+def render(instances, system, plan, template, shared="", pack="", plugins=""):
     velocity = template.replace(
         "@SERVERS@", "\n".join(f'{name} = "{name}:25565"' for name in instances))
-    digest = hashlib.sha256(velocity.encode()).hexdigest()[:16]
+    digest = hashlib.sha256((velocity + plugins).encode()).hexdigest()[:16]
     out = ["# Written by plan.py. Don't edit: change instances.conf or base.yml instead.",
            "name: tendrils", "services:",
            "  proxy:", "    extends: {file: base.yml, service: velocity}",
@@ -178,7 +182,8 @@ def main():
     need, total = check_memory(instances, args.meminfo)
     compose, velocity = render(instances, system, plan,
                                (HERE / "proxy/velocity.toml.template").read_text(),
-                               shared_hash(HERE / "shared"), pack_version(env))
+                               shared_hash(HERE / "shared"), pack_version(env),
+                               files_hash(HERE / "proxy", ("plugins",)))
     print(f"{'server':<14}{'heap':>6}  CPU threads (whole physical cores)")
     print(f"{'proxy, system':<14}{'':>6}  {join(system)}")
     for name, heap in instances.items():

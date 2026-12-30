@@ -1,8 +1,8 @@
 package dev.tendrils.travel;
 
+import com.mojang.authlib.GameProfile;
 import dev.tendrils.Settings;
 import dev.tendrils.Tendrils;
-import dev.tendrils.homes.HomeStore;
 import dev.tendrils.server.TendrilsServer;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,21 +15,16 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ConfigurationTask;
-import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import com.mojang.authlib.GameProfile;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 
 /**
  * A home decides for itself who comes in: its owner, the owner's guests, and operators. It
@@ -49,10 +44,7 @@ public final class HomeWorld {
         return server != null && !server.settings().isHub();
     }
 
-    public static void register(IEventBus modBus, IEventBus bus) {
-        modBus.addListener((RegisterConfigurationTasksEvent e) -> {
-            if (active() && e.getListener() instanceof ServerConfigurationPacketListenerImpl l) e.register(new DoorCheck(l));
-        });
+    public static void register(IEventBus bus) {
         bus.addListener(EventPriority.HIGHEST, HomeWorld::joined);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> leaving.remove(e.getEntity().getUUID()));
         bus.addListener(HomeWorld::tick);
@@ -60,28 +52,38 @@ public final class HomeWorld {
 
     // ---- the door ----
 
-    /** Runs while the player is still on the loading screen, so a stranger never sees the world. */
-    private record DoorCheck(ServerConfigurationPacketListenerImpl listener) implements ConfigurationTask {
-        static final Type TYPE = new Type(ResourceLocation.fromNamespaceAndPath(Tendrils.MOD_ID, "door_check"));
+    /**
+     * One player at the door, asked by {@link dev.tendrils.mixin.ServerLoginMixin}.
+     *
+     * This has to happen during login. Once a home has sent its registries, it's too late to
+     * refuse: the proxy would send the player back to the hub, their game would get the
+     * registries twice, and it would drop out with "Network Protocol Error".
+     */
+    public static final class DoorCheck {
+        public enum Answer { WAIT, OPEN, SHUT }
 
-        @Override
-        public void start(Consumer<Packet<?>> sender) {
-            GameProfile who = listener.getOwner();
+        private Answer answer = Answer.WAIT;
+        private String refusal;
+
+        public DoorCheck(GameProfile who) {
             decide(who, refusal -> {
-                if (!listener.getConnection().isConnected()) return;
                 if (refusal.isPresent()) {
                     Tendrils.LOGGER.info("Refused {}: {}", who.getName(), refusal.get());
-                    listener.disconnect(Component.literal(refusal.get()));
+                    this.refusal = refusal.get();
+                    answer = Answer.SHUT;
                 } else {
                     admitted.add(who.getId());
-                    listener.finishCurrentTask(TYPE);
+                    answer = Answer.OPEN;
                 }
             });
         }
 
-        @Override
-        public Type type() {
-            return TYPE;
+        public Answer look() {
+            return answer;
+        }
+
+        public String refusal() {
+            return refusal;
         }
     }
 

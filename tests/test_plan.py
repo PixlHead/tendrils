@@ -92,6 +92,12 @@ class PlanTest(unittest.TestCase):
         self.assertIn('  db:\n    extends: {file: base.yml, service: mariadb}\n    cpuset: "0"', compose)
         self.assertNotIn("ports", compose)
 
+    def test_new_proxy_plugin_restarts_only_the_proxy(self):
+        args = {"hub": 8}, [0], {"hub": [1]}, "@SERVERS@"
+        old, new = (plan.render(*args, plugins=p)[0].split("  db:") for p in ("a", "b"))
+        self.assertNotEqual(old[0], new[0])
+        self.assertEqual(old[1], new[1])
+
     def test_each_server_knows_who_it_is(self):
         compose, _ = plan.render({"hub": 8, "home-1": 10}, [0], {"hub": [1], "home-1": [2]}, "@SERVERS@", pack="8.8")
         self.assertIn('TENDRILS_SERVER: "hub"', compose)

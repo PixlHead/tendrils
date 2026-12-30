@@ -15,12 +15,16 @@ JAR = REPO / "shared/mods/tendrils.jar"
 DRIVER = REPO / "mod/build/ci/tendrils-ci-driver.jar"
 PACK_VERSION = "8.8"
 MOD_VERSION = re.search(r"mod_version=(\S+)", (REPO / "mod/gradle.properties").read_text())[1]
+FORWARDING_SECRET = "ci-only"
 DB_PORT = 33306
 DB_PASSWORD = "ci-only"          # a throwaway database that only listens on this machine
 
 
 class Failure(Exception):
     pass
+
+
+import downloads      # noqa: E402  it uses the names above
 
 
 def wait_for(what, check, seconds, every=0.25, alive=None):
@@ -161,6 +165,34 @@ class Checks:
             raise Failure(f"{self.failed} checks failed")
 
 
+class Proxy(Process):
+    """Velocity with the real proxy template. Only addresses and offline mode are changed."""
+
+    def __init__(self, servers, port=25700, plugins=()):
+        super().__init__("proxy")
+        self.port = port
+        text = (REPO / "proxy/velocity.toml.template").read_text()
+        for old, new in (('bind = "0.0.0.0:25565"', f'bind = "127.0.0.1:{port}"'),
+                         ("online-mode = true", "online-mode = false"),            # for ci/ only
+                         ("force-key-authentication = true", "force-key-authentication = false"),
+                         ("@SERVERS@", "\n".join(f'{s.name} = "127.0.0.1:{s.port}"' for s in servers))):
+            if old not in text:
+                raise Failure(f"proxy/velocity.toml.template has no '{old}'")
+            text = text.replace(old, new)
+        (self.dir / "velocity.toml").write_text(text)
+        (self.dir / "forwarding.secret").write_text(FORWARDING_SECRET)
+        (self.dir / "plugins").mkdir()
+        for plugin in plugins:
+            shutil.copy(plugin, self.dir / "plugins")
+
+    def start(self):
+        # The same limits as base.yml.
+        limits = re.findall(r"-Dvelocity\.\S+", (REPO / "base.yml").read_text())
+        self.launch([JAVA_25, "-Xmx512M", "-XX:+UseSerialGC", *limits, "-jar", downloads.get("velocity")])
+        self.wait_log(r"Done \([\d.]+s\)!", 60)
+        return self
+
+
 class Server(Process):
     """A bare NeoForge server. Its name decides its role, like in the real network."""
 
@@ -180,6 +212,14 @@ class Server(Process):
                     "enable-command-block": "false", "gamemode": "survival", "difficulty": "peaceful",
                     **(properties or {})}
         (self.dir / "server.properties").write_text("".join(f"{k}={v}\n" for k, v in settings.items()))
+
+    def behind_proxy(self):
+        """Accepts players from the proxy only, using the real template."""
+        shutil.copy(downloads.get("proxy-compatible-forge"), self.dir / "mods")
+        text = (REPO / "shared/proxy-compatible-forge.toml.template").read_text()
+        (self.dir / "config").mkdir(exist_ok=True)
+        (self.dir / "config/proxy-compatible-forge.toml").write_text(text.replace("@SECRET@", FORWARDING_SECRET))
+        return self
 
     def start(self, wait=True):
         env = {"TENDRILS_SERVER": self.name, "TENDRILS_PACK_VERSION": PACK_VERSION,
@@ -273,7 +313,7 @@ class Client(Process):
     def connect(self, port, seconds=60):
         self.chat.clear()
         self.send(f"connect 127.0.0.1:{port}")
-        return self.wait("joining or being refused", lambda s: s["playing"] or "disconnected" in s, seconds)
+        return self.wait("joining or being refused", lambda s: s["playing"] and s["screen"] is None or "disconnected" in s, seconds)
 
     def screenshot(self, name):
         path = WORK / f"{name}.png"

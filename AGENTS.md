@@ -203,6 +203,11 @@ players and items in the first one. A world's type can't change once it exists.
 for players, because it lets anyone enter any home. Homes also check access themselves,
 so a proxy mistake doesn't let strangers in. Arrive at the owner's visitor spot.
 
+A home must refuse during login, never later: once it has sent its registries, a refused
+player's game drops out with "Network Protocol Error" instead of staying in the hub.
+Look players up in the `players` table, never by Minecraft's own name lookup: the game servers
+run in offline mode, where unknown names get a made-up ID.
+
 Done when G2 passes with two accounts, including a refused visit.
 
 ### WP6 Power link

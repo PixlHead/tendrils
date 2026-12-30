@@ -1,0 +1,7 @@
+{
+  "id": "tendrils-proxy",
+  "name": "Tendrils",
+  "version": "1",
+  "authors": [],
+  "main": "dev.tendrils.proxy.TendrilsProxy"
+}

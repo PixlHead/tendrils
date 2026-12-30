@@ -4,7 +4,7 @@
 Afterwards the jar is in shared/mods/tendrils.jar, where servers and the other tests expect it.
 """
 import os, shutil, subprocess, sys
-import stack
+import plugin, stack
 
 db = stack.Database().start()
 try:
@@ -18,5 +18,6 @@ finally:
 if code == 0:
     (built,) = [j for j in (stack.REPO / "mod/build/libs").glob("tendrils-*.jar")]
     shutil.copy(built, stack.JAR)
+    print(f"built {plugin.build().relative_to(stack.REPO)}")
     print(f"PASS  {built.name} -> {stack.JAR.relative_to(stack.REPO)}")
 sys.exit(code)

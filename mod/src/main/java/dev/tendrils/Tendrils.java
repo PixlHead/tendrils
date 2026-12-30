@@ -31,7 +31,7 @@ public final class Tendrils {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         TendrilsServer.register(NeoForge.EVENT_BUS);
         HubWorld.register(NeoForge.EVENT_BUS);
-        HomeWorld.register(modBus, NeoForge.EVENT_BUS);
+        HomeWorld.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(AdminCommands::register);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TravelCommands::register);
     }
