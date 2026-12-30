@@ -15,6 +15,15 @@ public final class Config {
             .comment("How long an invitation to a home lasts. Trusted players can always come in.")
             .defineInRange("home.inviteMinutes", 60, 1, 7 * 24 * 60);
 
+    public static final ModConfigSpec.LongValue POWER_PER_SECOND = B
+            .comment("The most power (FE) that one home sends to the hub per second. 20 ticks are a second.")
+            .defineInRange("power.maxPerSecond", 20_000_000L, 1L, 1_000_000_000_000L);
+
+    public static final ModConfigSpec.LongValue POWER_HUB_BUFFER = B
+            .comment("How much power (FE) the hub keeps for each player, for when their home is offline.",
+                    "At least twice power.maxPerSecond.")
+            .defineInRange("power.hubBuffer", 1_000_000_000L, 1L, 1_000_000_000_000_000L);
+
     public static final ModConfigSpec SPEC = B.build();
 
     private Config() {}

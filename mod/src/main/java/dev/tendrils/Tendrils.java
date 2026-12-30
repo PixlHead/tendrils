@@ -2,6 +2,7 @@ package dev.tendrils;
 
 import com.mojang.logging.LogUtils;
 import dev.tendrils.hub.HubWorld;
+import dev.tendrils.power.PowerLink;
 import dev.tendrils.server.AdminCommands;
 import dev.tendrils.server.TendrilsServer;
 import dev.tendrils.travel.HomeWorld;
@@ -31,6 +32,7 @@ public final class Tendrils {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         TendrilsServer.register(NeoForge.EVENT_BUS);
         HubWorld.register(NeoForge.EVENT_BUS);
+        PowerLink.register(NeoForge.EVENT_BUS);
         HomeWorld.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(AdminCommands::register);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TravelCommands::register);

@@ -15,6 +15,7 @@ import dev.tendrils.Config;
 import dev.tendrils.Settings;
 import dev.tendrils.Tendrils;
 import dev.tendrils.homes.HomeStore;
+import dev.tendrils.power.PowerLink;
 import dev.tendrils.server.TendrilsServer;
 import java.lang.reflect.Field;
 import java.util.Map;
@@ -51,6 +52,8 @@ public final class TravelCommands {
                 .then(literal("trust").then(player().executes(c -> run(c, trust(name(c))))))
                 .then(literal("untrust").then(player().executes(c -> run(c, untrust(name(c))))))
                 .then(literal("guests").executes(c -> run(c, TravelCommands::guests)))
+                .then(literal("power").executes(c -> run(c, (server, player) ->
+                        () -> PowerLink.describe(player.getUUID()).forEach(line -> say(player, line)))))
                 .then(literal("spot").executes(c -> run(c, TravelCommands::spot))));
         takeOver(d, literal("visit").then(player().executes(c -> run(c, visit(name(c))))));
         takeOver(d, literal("hub").executes(c -> run(c, (server, player) -> {

@@ -5,7 +5,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -51,6 +53,16 @@ public final class HomeStore {
 
     public Optional<String> homeOf(UUID owner) throws Exception {
         return db.transaction(c -> first(c, "SELECT server FROM homes WHERE owner = ?", owner.toString()));
+    }
+
+    public List<UUID> owners() throws Exception {
+        return db.transaction(c -> {
+            List<UUID> owners = new ArrayList<>();
+            try (PreparedStatement s = c.prepareStatement("SELECT owner FROM homes"); ResultSet r = s.executeQuery()) {
+                while (r.next()) owners.add(UUID.fromString(r.getString(1)));
+            }
+            return owners;
+        });
     }
 
     /** Home names, each with its owner's name. */

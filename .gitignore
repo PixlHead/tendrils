@@ -12,6 +12,5 @@ __pycache__/
 reports/
 .gradle/
 build/
-ci/work/
-ci/work-downloads/
+ci/work*/
 ci/last-*.log

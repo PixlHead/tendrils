@@ -59,9 +59,23 @@ To become an operator, do this while you're online on that server:
 | `/home untrust <player>` | Take that back. If they're visiting, they go to the hub |
 | `/home guests` | See who can come in |
 | `/home spot` | Visitors arrive where you're standing |
+| `/home power` | See how much power is waiting, on its way, or in the hub |
 
 Guests can build and open chests like you can, so only let in people you trust.
 Test it by switching 20 times. Inventories are **not** shared yet.
+
+## Power from home
+
+Power on **channel 1** of Powah's ender network at home goes to channel 1 in the hub.
+
+1. At home, connect your generators to an Ender Cell on channel 1, with Ender Extenders in it.
+   That's Powah's normal way to give a channel room for power.
+2. In the hub, put down an Ender Cell or Ender Gate on channel 1 and connect your machines.
+   It needs no extenders there: everyone gets a buffer of 1 billion FE.
+
+It goes one way, up to 20 million FE per second (1 million per tick), and the hub keeps running
+on its buffer when your home is offline. Use another channel for power you want to keep at home.
+`/home power` shows what's happening. The limits are in `config/tendrils-common.toml`.
 
 ## The hub
 

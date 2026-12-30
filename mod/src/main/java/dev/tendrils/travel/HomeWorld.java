@@ -123,6 +123,11 @@ public final class HomeWorld {
         if (!isOwner(player)) toVisitorSpot(player);
     }
 
+    /** The owner, as far as this world knows. Null if there's none, or nobody has joined yet. */
+    public static UUID owner() {
+        return data().owner;
+    }
+
     public static boolean isOwner(ServerPlayer player) {
         return player.getUUID().equals(data().owner);
     }
