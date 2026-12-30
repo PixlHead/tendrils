@@ -17,12 +17,12 @@ public final class TwoServers {
 
     private final MemoryDatabase db = new MemoryDatabase();
     private final Deque<Runnable> tasks = new ArrayDeque<>();
-    private final WorldLedger homeWorld = new WorldLedger(WorldLedger.Snapshot.EMPTY, () -> { });
-    private final WorldLedger hubWorld = new WorldLedger(WorldLedger.Snapshot.EMPTY, () -> { });
+    private WorldLedger homeWorld = new WorldLedger(WorldLedger.Snapshot.EMPTY, () -> { });
+    private WorldLedger hubWorld = new WorldLedger(WorldLedger.Snapshot.EMPTY, () -> { });
     public Endpoint homeEndpoint, hubEndpoint;
-    private final TransferEngine home = new TransferEngine("home-1", homeWorld, db.connect("home-1", "a"),
+    private TransferEngine home = new TransferEngine("home-1", homeWorld, db.connect("home-1", "a"),
             tasks::add, tasks::add, link -> homeEndpoint, QUIET);
-    private final TransferEngine hub = new TransferEngine("hub", hubWorld, db.connect("hub", "b"),
+    private TransferEngine hub = new TransferEngine("hub", hubWorld, db.connect("hub", "b"),
             tasks::add, tasks::add, link -> hubEndpoint, QUIET);
 
     public WorldLedger homeWorld() {
@@ -35,6 +35,29 @@ public final class TwoServers {
 
     public TransferEngine home() {
         return home;
+    }
+
+    /** Writes a server's ledger to disk. */
+    public WorldLedger.Snapshot save(boolean isHub) {
+        WorldLedger.Snapshot s = (isHub ? hubWorld : homeWorld).nextSave();
+        (isHub ? hub : home).savedToDisk(s);
+        run();
+        return s;
+    }
+
+    /** A server dies, and starts again with this ledger. Set its endpoint again afterwards. */
+    public void restart(boolean isHub, WorldLedger.Snapshot from) {
+        String name = isHub ? "hub" : "home-1", instance = "restart-" + from.epoch();
+        WorldLedger world = new WorldLedger(from, () -> { });
+        TransferEngine engine = new TransferEngine(name, world, db.connect(name, instance), tasks::add, tasks::add,
+                link -> isHub ? hubEndpoint : homeEndpoint, QUIET);
+        if (isHub) {
+            hubWorld = world;
+            hub = engine;
+        } else {
+            homeWorld = world;
+            home = engine;
+        }
     }
 
     /** Both servers tick, and everything they asked for is done. */

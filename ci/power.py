@@ -6,9 +6,10 @@
 The home goes offline now and then. In the end, every FE that went into the home's cell must
 have come out of the hub's cell, or still be in exactly one place on the way.
 
-With "kill", servers aren't stopped but killed, the hub too, and more often.
+With "kill", servers aren't stopped but killed, the hub too, and more often. Some of those
+crashes come right between writing Powah's file and the ledger, so that only one is new.
 """
-import random, sys, time
+import random, shutil, sys, time
 import downloads
 from stack import Checks, Client, Database, DRIVER, Failure, JAR, Server, player_id, wait_for
 
@@ -22,6 +23,36 @@ ALEX = player_id("Alex")
 LINK = f"power/{ALEX}"
 LIMIT = 20_000_000                       # Config.POWER_PER_SECOND
 MODS = [JAR, DRIVER, *(downloads.get(m) for m in ("powah", "cloth-config", "guideme"))]
+
+
+def crash_between_files(server):
+    """Saves twice, and dies when only one of the two files of the second save is on disk.
+
+    Returns what happened, and whether power moved between the two saves."""
+    def moved():
+        return server.report().get(f"power-moved/{ALEX}", 0)
+    data = server.dir / "world/data"
+    newest = dice.choice(["powah_network.dat", "tendrils_ledger.dat"])
+    old = data / ("tendrils_ledger.dat" if newest.startswith("powah") else "powah_network.dat")
+    server.command("save-all flush", "Saved the game")
+    before = moved()
+    time.sleep(3)                         # so that the database knows this save
+    kept = server.dir / "kept.dat"
+    shutil.copy(old, kept)
+    if old.name.startswith("tendrils"):   # the ledger may not think that it was saved
+        old.unlink()
+        (old / "in the way").mkdir(parents=True)
+    time.sleep(dice.uniform(3, 12))
+    difference = moved() != before
+    server.command("save-all flush", "Saved the game")
+    if old.is_dir() and difference:
+        server.wait_log("Could not save the transfer ledger", 10)
+    time.sleep(1)
+    server.kill()
+    if old.is_dir():
+        shutil.rmtree(old)
+    shutil.copy(kept, old)
+    return f", only {newest} saved", difference
 
 
 def books(db, hub, home):
@@ -57,7 +88,7 @@ def run():
     check(True, "/home power explains the link")
     alex.kill()
 
-    end, last, worst, outages = time.time() + minutes * 60, None, 0, 0
+    end, last, worst, outages, half = time.time() + minutes * 60, None, 0, 0, 0
     next_outage = time.time() + 45
     while time.time() < end:
         time.sleep(5)
@@ -68,7 +99,11 @@ def run():
         last = (now, arrived)
         if kill and end - now > 30 and dice.random() < 0.35:
             victims = dice.choice([[home], [hub], [home, hub]])
-            if dice.random() < 0.5:
+            note, difference = "", False
+            if len(victims) == 1 and dice.random() < 0.6:
+                note, difference = crash_between_files(victims[0])
+                half += difference
+            elif dice.random() < 0.5:
                 victims[0].command("save-all", "Saved the game")
                 time.sleep(dice.uniform(0.5, 4))
             for v in victims:
@@ -80,9 +115,12 @@ def run():
                 v.command(f"citest cell {ALEX} 0", "cell ready")
                 v.command(f"citest flow {900000 if v is home else 800000}", "CITEST flow")
                 v.wait_log("Transfers are ready", 30)
+                if difference:
+                    corrected = v.wait_log(r"A crash came between two files.*by (-?\d+) FE", 30)
+                    note += f", corrected by {int(corrected[1]):,} FE"
             outages += 1
             last = None
-            print(f"  kill {outages}: {', '.join(v.name for v in victims)}", flush=True)
+            print(f"  kill {outages}: {', '.join(v.name for v in victims)}{note}", flush=True)
         elif not kill and now > next_outage and end - now > 40:
             # Home goes offline. The hub's machines must keep running from the buffer.
             home.stop()
@@ -116,9 +154,12 @@ def run():
     total = sum(places.values())
     print("     " + ", ".join(f"{k} {v:,}" for k, v in places.items()))
     check(places["used"] > 0 and outages > 0, f"power was used, through {outages} outages")
+    if kill:
+        check(half > 0, f"{half} crashes came between the two files")
     check(made == total, f"power in {made:,} = power out plus what's on the way {total:,}, difference {total - made:,}")
     for s in (hub, home):
-        bad = [l for l in s.log(everything=True).splitlines() if "ERROR" in l and "Tendrils" in l or "FROZEN" in l]
+        bad = [l for l in s.log(everything=True).splitlines() if ("ERROR" in l and "Tendrils" in l or "FROZEN" in l)
+               and "Could not save the transfer ledger" not in l]
         check(not bad, f"no errors in {s.name}'s log", bad[:3])
     check.finish()
 

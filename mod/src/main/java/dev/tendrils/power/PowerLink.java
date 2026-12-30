@@ -30,7 +30,7 @@ public final class PowerLink {
                 return;
             }
             port = new PowahPort(e.getServer());
-            flow = new PowerFlow(server.ledger(), port);
+            flow = new PowerFlow(server.ledger(), port, server.settings().isHub(), Tendrils.LOGGER::warn);
             server.handleLinks(PowerFlow.PREFIX, flow.endpoint());
         });
         bus.addListener((ServerStoppedEvent e) -> { flow = null; port = null; });

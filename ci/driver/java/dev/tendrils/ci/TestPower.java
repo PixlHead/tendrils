@@ -65,14 +65,25 @@ final class TestPower {
         TendrilsServer tendrils = TendrilsServer.get();
         int amount = (int) (perTick / 2 + server.overworld().random.nextInt((int) perTick));
         if (tendrils.settings().isHub()) {
-            tendrils.ledger().add("used", cell.extractEnergy(amount, false));
+            count(server, cell.extractEnergy(amount, false));
         } else {
-            tendrils.ledger().add("made", cell.receiveEnergy(amount, false));
+            count(server, cell.receiveEnergy(amount, false));
         }
     }
 
     static void report(MinecraftServer server, JsonObject o) {
-        if (owner != null) o.addProperty("channel", channel(server).getStored());
+        if (owner == null) return;
+        o.addProperty("channel", channel(server).getStored());
+        o.addProperty(TendrilsServer.get().settings().isHub() ? "used" : "made", counter(server).getStored());
+    }
+
+    /** What was made or used. It's in the same file as the channel, so that a crash takes both back. */
+    private static Energy counter(MinecraftServer server) {
+        return EnderNetwork.get(server).getEnergy(new UUID(0, 1), 0);
+    }
+
+    private static void count(MinecraftServer server, long amount) {
+        counter(server).setCapacity(Long.MAX_VALUE).setStored(counter(server).getStored() + amount);
     }
 
     private static Energy channel(MinecraftServer server) {

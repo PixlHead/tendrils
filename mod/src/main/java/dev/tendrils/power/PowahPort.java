@@ -1,5 +1,6 @@
 package dev.tendrils.power;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import owmii.powah.block.ender.EnderNetwork;
@@ -38,6 +39,17 @@ final class PowahPort implements PowerPort {
         EnderNetwork.get(server).setDirty();
     }
 
+    /** Powah's file only holds players and their power. So the total is kept as the power of a player who doesn't exist. */
+    private Energy counter(UUID player) {
+        String name = "tendrils:moved:" + player;
+        return EnderNetwork.get(server).getEnergy(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), CHANNEL);
+    }
+
+    @Override
+    public long moved(UUID player) {
+        return counter(player).getStored();
+    }
+
     @Override
     public void take(UUID player, long amount) {
         change(player, -amount);
@@ -55,6 +67,9 @@ final class PowahPort implements PowerPort {
             throw new IllegalArgumentException("can't change " + e.getStored() + " of " + e.getCapacity() + " by " + amount);
         }
         e.setStored(after);
+        Energy counter = counter(player);
+        counter.setCapacity(Long.MAX_VALUE);
+        counter.setStored(Math.addExact(counter.getStored(), Math.abs(amount)));
         EnderNetwork.get(server).setDirty();
     }
 }

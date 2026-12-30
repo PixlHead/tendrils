@@ -224,8 +224,10 @@ tiers have fewer channels.
 - When home is offline, the hub uses its buffer and nothing errors.
 
 Power passes through the ledger on both sides, because Powah keeps its channels in another
-file. If a server dies in the few milliseconds between writing those two files, one second
-of power can be lost or doubled. That's accepted for power. It isn't for items: see WP7.
+file. A crash can come between writing those two files, and then one of them is a whole save
+behind. So both files also keep the total ever moved between them, and the first use after a
+start corrects the ledger by the difference. In Powah's file, that total is stored as the
+power of a player who doesn't exist. This only works for numbers. Items need one file: see WP7.
 
 Done when an hour-long run shows power out equals power in plus what's in transit.
 
