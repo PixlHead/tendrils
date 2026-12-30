@@ -98,6 +98,12 @@ class PlanTest(unittest.TestCase):
         self.assertIn('TENDRILS_SERVER: "home-1"', compose)
         self.assertEqual(compose.count('TENDRILS_PACK_VERSION: "8.8"'), 2)
 
+    def test_only_the_hub_is_an_empty_world(self):
+        compose, _ = plan.render({"hub": 8, "home-1": 10}, [0], {"hub": [1], "home-1": [2]}, "@SERVERS@")
+        hub, home = compose.split("  hub:\n")[1].split("  home-1:\n")
+        self.assertIn('LEVEL_TYPE: "tendrils:hub"', hub)
+        self.assertNotIn("LEVEL_TYPE", home)
+
     def test_pack_version(self):
         self.assertEqual(plan.pack_version({"SERVER_PACK": "ServerFiles-8.8.zip"}), "8.8")
         self.assertEqual(plan.pack_version({"SERVER_PACK": "ServerFiles-8.10.1.zip"}), "8.10.1")

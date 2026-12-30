@@ -195,6 +195,9 @@ wrong version is refused with that message.
 A void world with a protected spawn, first-join handling and respawns. Block every way
 out to the hub's other dimensions: portals, teleport pads, commands and items.
 
+The world type `tendrils:hub` makes the hub's three dimensions empty, and the mod keeps
+players and items in the first one. A world's type can't change once it exists.
+
 ### WP5 Home and visiting
 `/home`, `/visit <player>`, invites and trust lists. Disable the proxy's `/server` command
 for players, because it lets anyone enter any home. Homes also check access themselves,

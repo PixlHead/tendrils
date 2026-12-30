@@ -44,3 +44,24 @@ Passed in the cloud, needs a real check. The cloud used bare NeoForge servers wi
       Pass: the message shows both versions. A general NeoForge "incompatible" message is a fail.
 - [ ] **Transfers.** Run `docker compose exec hub rcon-cli tendrils status`, then the same for `home-1`.
       Pass: both say `Transfers: READY`.
+
+## WP4 Hub world
+
+Passed in the cloud, needs a real check. The cloud couldn't test any ATM10 item or block.
+
+- [ ] **Empty world.** Join the hub for the first time.
+      Pass: a stone platform with lanterns in an empty world, and a welcome message.
+      If there's terrain, the hub's world was made before this version. Ask the agent before
+      deleting anything (gate G4).
+- [ ] **Try to escape.** In the hub, as a normal player, try everything ATM10 has for changing
+      dimension: a Nether portal, the ATM10 teleport pad or portal blocks for the Mining Dimension,
+      The Other and The Beyond, the Twilight Forest portal, Waystones, warp stones and scrolls,
+      teleport items from mods such as Ars Nouveau and Mekanism, and `/home`, `/warp`, `/tpa` and
+      `/rtp` from FTB Essentials.
+      Pass: you stay in the hub every time, and lose nothing. Write down whatever works or crashes.
+- [ ] **Try to damage spawn.** Within 48 blocks of spawn, as a normal player, try a hammer or
+      other tool that breaks an area, a building gadget, a quarry or digital miner placed just
+      outside, and explosives.
+      Pass: nothing at spawn changes. Further out, building works.
+- [ ] **Fall off the edge.**
+      Pass: you're back at spawn, alive, with all your items.

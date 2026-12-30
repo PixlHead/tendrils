@@ -99,6 +99,7 @@ final class ClientDriver {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false));
             }
+            case "useitem" -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             case "quit" -> mc.stop();
             default -> throw new IllegalArgumentException("unknown command " + words[0]);
         }

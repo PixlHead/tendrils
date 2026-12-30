@@ -47,6 +47,12 @@ To become an operator, do this while you're online on that server:
 
 Switch 20 times to test it. Inventories are **not** shared yet.
 
+## The hub
+
+The hub is an empty world with a platform at spawn. Everything within 48 blocks of spawn is
+protected, and everyone can build further out. To decorate spawn, be an operator in creative
+mode. To change the size, edit `config/tendrils-common.toml` in the hub's data.
+
 ## If it doesn't work
 
 | What you see | What to do |
