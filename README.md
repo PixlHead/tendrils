@@ -87,9 +87,10 @@ at night. To get to your own world:
 2. Find **Rift Ore** in the deepslate, below height -8. It needs an iron pickaxe, and exists
    nowhere else. Fortune works.
 3. Craft a **Rift Key** from 4 Rift Shards, 2 diamonds, 2 gold ingots and an ender pearl.
-4. Use the key on the ground, at least 17 blocks from spawn. It turns into a portal to your world, for good.
+4. Use the key on the ground, at least 17 blocks from spawn. It turns into a portal to your world.
 
-Nobody can break a portal, not even you, so pick the place with care. Friends you invited or
+Only you can break your portal: hold the attack button for 3 seconds. You don't get the key back, and
+need a new one for another portal, so pick the place with care. Friends you invited or
 trust can use yours. Coming back with `/hub`, you stand where you left.
 
 Everything within 16 blocks of spawn is protected, and everyone can build further out. To decorate spawn, be an operator in creative

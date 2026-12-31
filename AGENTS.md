@@ -212,7 +212,8 @@ to add their ores and structures, and to make ores out of nothing.
 
 ### WP5 Home and visiting
 The way home is a portal in the hub, opened with a Rift Key (`mod/.../rift`). The key takes about
-one evening, and is used up. `/hub` is free. `/home` only takes operators home, and nobody can be
+one evening, and is used up. Only its owner can break a portal, and the key doesn't come back.
+`/hub` is free. `/home` only takes operators home, and nobody can be
 visited before they have opened a portal, or two friends could skip the work by swapping worlds.
 Also `/visit <player>`, invites and trust lists. Disable the proxy's `/server` command
 for players, because it lets anyone enter any home. Homes also check access themselves,

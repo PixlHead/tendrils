@@ -89,8 +89,9 @@ def run():
     hub.command(f"summon tnt {px} {y} {pz + 1} {{fuse:1}}")
     hub.command(f"tp Steve {px + 0.5} {y} {pz + 2.5}")
     steve.wait("the portal", lambda s: abs(s["x"] - px - 0.5) < 1)
-    steve.send(f"break {px} {y} {pz}")
-    time.sleep(2)
+    steve.send(f"mine 100 {px} {y} {pz}")
+    steve.wait("letting go", lambda s: s["screen"] is None, 20)
+    time.sleep(1)
     check(hub.test(f"block {px} {y} {pz} tendrils:home_portal"), "neither TNT nor another player can break it")
     hub.command(f"fill {px - 5} {y - 1} {pz - 5} {px + 5} {y - 1} {pz + 5} end_stone")      # the TNT took the floor
 
@@ -125,6 +126,35 @@ def run():
     hub.command(f"tp Steve {px + 0.5} {y} {pz + 0.5}")
     arrives(steve, home, before)
     check(True, "a friend can")
+
+    # ---- breaking it ----
+    before = len(hub.log())
+    alex.send("command hub")
+    arrives(alex, hub, before)
+    hub.command("clear Alex")
+    hub.command(f"tp Alex {px + 0.5} {y} {pz + 2.5}")
+    alex.wait("the portal", lambda s: abs(s["z"] - pz - 2.5) < 0.5)
+    time.sleep(1)
+    alex.chat.clear()
+    alex.send(f"mine 20 {px} {y + 1} {pz}")
+    told(alex, "You won't get the Rift Key back")
+    alex.wait("letting go", lambda s: s["screen"] is None, 20)
+    time.sleep(3)
+    check(hub.test(f"block {px} {y} {pz} tendrils:home_portal"), "hitting it for a second doesn't break it")
+    hub.command("kill @e[type=item]")      # what the TNT left
+    alex.send(f"mine 100 {px} {y + 1} {pz}")
+    alex.wait("letting go", lambda s: s["screen"] is None, 20)
+    time.sleep(1)
+    check(hub.test(f"block {px} {y} {pz} air") and hub.test(f"block {px} {y + 1} {pz} air"),
+          "its owner can break it, and both halves go")
+    check(keys(alex) == 0 and not hub.test(f"entity @e[type=item,x={px},y={y},z={pz},distance=..10]"),
+          "the key doesn't come back")
+    use_key(px, y - 1, pz)
+    told(alex, "The portal to your world is open")
+    before = len(home.log())
+    hub.command(f"tp Alex {px + 0.5} {y} {pz + 0.5}")
+    arrives(alex, home, before)
+    check(True, "a new key opens a new portal in the same place")
 
     home.command("item replace entity Alex hotbar.0 with tendrils:rift_key")
     alex.wait("a key at home", lambda s: s["items"].get("tendrils:rift_key") == 1)

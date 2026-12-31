@@ -96,9 +96,12 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **The portal.** As a normal player with a Rift Key, use it on the ground outside spawn.
       Pass: a portal appears, the key is gone, and stepping in takes you to your own world. `/hub`
       brings you back to the same portal, and it doesn't send you off again until you step out and in.
-- [ ] **Nobody can move the portal.** Try ATM10's tools on it: hammers, a building gadget, Mekanism's
-      cardboard box, a quarry, and explosives.
+- [ ] **Nobody else can move the portal.** With a second account, try ATM10's tools on it: hammers, a
+      building gadget, Mekanism's cardboard box, a quarry, and explosives.
       Pass: the portal stays.
+- [ ] **You can break your own portal.** Hold the attack button on it. This uses up the portal.
+      Pass: a message says you won't get the key back, both halves are gone after about 3 seconds,
+      and nothing drops.
 - [ ] **`/home` is no shortcut.** Type `/home` as a normal player.
       Pass: a message about Rift Keys, and you stay. It doesn't use a place saved with `/sethome`.
       `/sethome base` and `/home base` still work inside your world.

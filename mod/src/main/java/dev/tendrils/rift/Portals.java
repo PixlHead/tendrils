@@ -115,8 +115,7 @@ public final class Portals {
         BlockPos pos = player.blockPosition();
         if (!player.level().isLoaded(pos)) return null;
         BlockState state = player.level().getBlockState(pos);
-        if (!state.is(RiftContent.HOME_PORTAL.get())) return null;
-        return player.level().getBlockEntity(HomePortalBlock.isLower(state) ? pos : pos.below()) instanceof HomePortalEntity e ? e : null;
+        return state.is(RiftContent.HOME_PORTAL.get()) ? HomePortalBlock.portal(player.level(), pos, state) : null;
     }
 
     private static void look(ServerPlayer player) {

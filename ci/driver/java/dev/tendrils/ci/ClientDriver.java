@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -28,11 +29,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** Listens on a local port for one command per line, and answers each with one line of JSON. */
 final class ClientDriver {
     private static final Deque<String> CHAT = new ArrayDeque<>();
+    private static BlockPos mining;
+    private static int miningTicks;
 
     private ClientDriver() {}
 
@@ -43,6 +47,7 @@ final class ClientDriver {
                 if (CHAT.size() > 50) CHAT.remove();
             }
         });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> mine(Minecraft.getInstance()));
         int port = Integer.getInteger("tendrils.ci.port", 25599);
         Thread t = new Thread(() -> listen(port), "Tendrils CI driver");
         t.setDaemon(true);
@@ -94,6 +99,12 @@ final class ClientDriver {
                 mc.setScreen(null);
             }
             case "break" -> mc.gameMode.startDestroyBlock(pos(rest), Direction.UP);
+            case "mine" -> {
+                String[] p = rest.split(" ", 2);
+                miningTicks = Integer.parseInt(p[0]);
+                mining = pos(p[1]);
+                mc.setScreen(new ChatScreen(""));      // without a screen, the game lets go of the block every tick
+            }
             case "use" -> {
                 BlockPos pos = pos(rest);
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
@@ -104,6 +115,18 @@ final class ClientDriver {
             default -> throw new IllegalArgumentException("unknown command " + words[0]);
         }
         return state(mc).toString();
+    }
+
+    /** Holds the attack button on a block for some ticks, or until it's gone. */
+    private static void mine(Minecraft mc) {
+        if (mining == null) return;
+        if (mc.level != null && miningTicks-- > 0 && !mc.level.getBlockState(mining).isAir()) {
+            mc.gameMode.continueDestroyBlock(mining, Direction.UP);
+            return;
+        }
+        if (mc.level != null) mc.gameMode.stopDestroyBlock();
+        mining = null;
+        mc.setScreen(null);
     }
 
     private static void leave(Minecraft mc) {

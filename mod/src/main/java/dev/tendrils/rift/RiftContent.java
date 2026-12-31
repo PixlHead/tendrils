@@ -38,7 +38,7 @@ public final class RiftContent {
             new DropExperienceBlock(UniformInt.of(3, 7), BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(4.5F, 3F).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).lightLevel(s -> 3)));
 
-    /** Nobody can break it: it cost its owner an evening. */
+    /** Only its owner can break it, because it cost them an evening. See {@link HomePortalBlock}. */
     public static final DeferredBlock<HomePortalBlock> HOME_PORTAL = BLOCKS.register("home_portal", () ->
             new HomePortalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1F, 3_600_000F)
                     .noCollission().noOcclusion().noLootTable().lightLevel(s -> 11).sound(SoundType.GLASS)
