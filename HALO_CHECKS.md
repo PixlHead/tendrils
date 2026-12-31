@@ -99,9 +99,9 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **Nobody else can move the portal.** With a second account, try ATM10's tools on it: hammers, a
       building gadget, Mekanism's cardboard box, a quarry, and explosives.
       Pass: the portal stays.
-- [ ] **You can break your own portal.** Hold the attack button on it. This uses up the portal.
-      Pass: a message says you won't get the key back, both halves are gone after about 3 seconds,
-      and nothing drops.
+- [ ] **You can break your own portal.** Hold the attack button on it.
+      Pass: both halves are gone after about 3 seconds, and you have a Rift Key that says it's locked
+      to you. The second account can't open a portal with it. You can.
 - [ ] **`/home` is no shortcut.** Type `/home` as a normal player.
       Pass: a message about Rift Keys, and you stay. It doesn't use a place saved with `/sethome`.
       `/sethome base` and `/home base` still work inside your world.

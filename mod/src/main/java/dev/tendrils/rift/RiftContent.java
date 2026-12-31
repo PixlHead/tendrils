@@ -1,6 +1,7 @@
 package dev.tendrils.rift;
 
 import dev.tendrils.Tendrils;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
@@ -33,6 +34,8 @@ public final class RiftContent {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Tendrils.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Tendrils.MOD_ID);
+    private static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Tendrils.MOD_ID);
 
     public static final DeferredBlock<Block> RIFT_ORE = BLOCKS.register("rift_ore", () ->
             new DropExperienceBlock(UniformInt.of(3, 7), BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
@@ -54,12 +57,17 @@ public final class RiftContent {
             BLOCK_ENTITIES.register("home_portal", () ->
                     BlockEntityType.Builder.of(HomePortalEntity::new, HOME_PORTAL.get()).build(null));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<KeyOwner>> KEY_OWNER =
+            COMPONENTS.registerComponentType("key_owner", b ->
+                    b.persistent(KeyOwner.CODEC).networkSynchronized(KeyOwner.STREAM_CODEC));
+
     private RiftContent() {}
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        COMPONENTS.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(RIFT_ORE_ITEM);
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) e.accept(RIFT_SHARD);

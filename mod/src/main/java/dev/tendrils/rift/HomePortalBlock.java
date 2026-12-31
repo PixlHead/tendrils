@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -85,8 +86,20 @@ final class HomePortalBlock extends BaseEntityBlock {
     @Override
     protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
         if (player instanceof ServerPlayer && owns(player, level, pos, state)) {
-            player.displayClientMessage(Component.literal("Hold to break your portal. You won't get the Rift Key back."), true);
+            player.displayClientMessage(Component.literal("Hold to break your portal. You get the Rift Key back, locked to you."), true);
         }
+    }
+
+    /** Only here, and not whenever the block goes: something that moves blocks would duplicate the key. */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                       boolean willHarvest, FluidState fluid) {
+        HomePortalEntity portal = portal(level, pos, state);      // it's gone afterwards
+        boolean broken = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (broken && portal != null && portal.owner() != null && player instanceof ServerPlayer p && !p.isCreative()) {
+            Portals.returnKey(p, pos, new KeyOwner(portal.owner(), portal.ownerName()));
+        }
+        return broken;
     }
 
     /** If one half goes, the other one goes too. */

@@ -4,5 +4,6 @@
   "item.tendrils.rift_shard": "Rift Shard",
   "item.tendrils.rift_key": "Rift Key",
   "item.tendrils.rift_shard.tooltip": "From Rift Ore, deep under the shared world",
-  "item.tendrils.rift_key.tooltip": "Use on the ground in the shared world to open a portal to your own. It's used up."
+  "item.tendrils.rift_key.tooltip": "Use on the ground in the shared world to open a portal to your own. Break the portal to get the key back.",
+  "item.tendrils.rift_key.locked": "Locked to %s"
 }

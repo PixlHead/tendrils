@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -55,6 +56,11 @@ public final class Portals {
             say(player, "A Rift Key only works in the shared world.");
             return;
         }
+        ItemStack used = player.getItemInHand(hand);
+        if (KeyOwner.locks(used, player)) {
+            say(player, "This key is locked to " + KeyOwner.of(used).name() + ". Only they can open a portal with it.");
+            return;
+        }
         if (!mayStand(player, level, pos) || !opening.add(player.getUUID())) return;
         TendrilsServer server = TendrilsServer.get();
         UUID id = player.getUUID();
@@ -70,7 +76,7 @@ public final class Portals {
                 return;
             }
             ItemStack key = player.getItemInHand(hand);       // time has passed: look again
-            if (!key.is(RiftContent.RIFT_KEY.get()) || !player.isAlive() || player.level() != level
+            if (!key.is(RiftContent.RIFT_KEY.get()) || KeyOwner.locks(key, player) || !player.isAlive() || player.level() != level
                     || !mayStand(player, level, pos)) return;
             place(level, pos, axis, id, player.getGameProfile().getName());
             key.consume(1, player);
@@ -100,6 +106,15 @@ public final class Portals {
         level.setBlock(pos, portal.half(axis, DoubleBlockHalf.LOWER), Block.UPDATE_ALL);
         level.setBlock(pos.above(), portal.half(axis, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
         if (level.getBlockEntity(pos) instanceof HomePortalEntity e) e.owner(owner, name);
+    }
+
+    /** Gives the key back after a player broke a portal, locked to the portal's owner. */
+    static void returnKey(ServerPlayer breaker, BlockPos pos, KeyOwner owner) {
+        if (breaker.getUUID().equals(owner.id()) && !(breaker instanceof FakePlayer)) {
+            breaker.getInventory().placeItemBackInInventory(owner.key());      // drops it if there's no room
+        } else {
+            Block.popResource(breaker.serverLevel(), pos, owner.key());
+        }
     }
 
     /** From now on, friends may visit too. Repeated on every trip, in case the database was away. */
