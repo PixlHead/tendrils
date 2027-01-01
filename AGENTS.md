@@ -213,6 +213,7 @@ to add their ores and structures, and to make ores out of nothing.
 ### WP5 Home and visiting
 The owner's rules: no commands for players, only items and portals. Worlds can be raided by whoever
 reaches a portal that isn't secured. Walls and land claims are the only defence: no locks.
+Claims protect everywhere, inside homes too, so a fully claimed base is safe in a raid. Don't weaken them.
 
 - The way home is a portal in the hub, opened with a Rift Key (`mod/.../rift`). The key takes about one
   evening. Everyone has one portal there: a new one closes the old one, so nobody is stuck with a
