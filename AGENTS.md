@@ -178,6 +178,19 @@ cells, Refined Storage disks, and enchanted gear. Also kill a server mid-switch 
 show nothing was lost or duplicated. Mods that can't be synced are listed, and
 blocked from travelling if they could duplicate.
 
+What the cloud tests of PlayerSync 2.1.6 showed (`ci/sync_check.py`, with the mod versions of ATM10 8.8):
+- NeoPlayerSync is out: it only exists for Minecraft 26.x.
+- Without crashes, 100 of 100 switches kept every vanilla item. AE2 cells, Curios, Refined Storage disks and
+  backpacks survived 20 of 20, but only in a build with the fix below.
+- The release crashes the server when anyone joins, because of Sophisticated Backpacks 3.26.27. The fix is in its source
+  (commit `eb6b71c`), but not released.
+- It never saves the world. A server killed around a switch lost or duplicated everything that had moved between
+  the player and a chest, 12 of 12 times. With the world saved right before the switch: 0 of 12.
+- From its code, not tested: if the old server takes over 2 seconds to start its save, the new one goes ahead with the older copy.
+
+Whatever does the sync: save the world first, then the player's items, then let the next server load them. Someone who
+logs out at home and joins again lands in the hub, so this also counts for logging out, not only for portals.
+
 ### WP3 Mod foundation
 A NeoForge 21.1.268 / Java 21 mod with the ID `tendrils` (display name Tendrils), with its jar in `shared/mods/`
 under a fixed file name. Include server roles (hub or home), home ownership by

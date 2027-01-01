@@ -59,6 +59,7 @@ final class TestLink {
             }
         });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(withPower(Commands.literal("citest"))
+                .then(TestItems.bag()).then(TestItems.fill()).then(TestItems.inside()).then(TestItems.count(e.getBuildContext())).then(TestItems.move(e.getBuildContext()))
                 .then(Commands.literal("make").then(Commands.argument("perSecond", LongArgumentType.longArg(0)).executes(c -> {
                     perSecond = LongArgumentType.getLong(c, "perSecond");
                     System.out.println("CITEST making " + perSecond);

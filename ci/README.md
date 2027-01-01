@@ -14,8 +14,9 @@ Nothing here is deployed. These tests share CPU cores and use a throwaway passwo
 | `visit_check.py` | Two players: friends with a charm, raiders without, and a home that crashes | 2 min |
 | `power.py [minutes] [seed] [kill]` | Real Powah Ender Cells in both worlds: power out equals power in, also when a home goes offline. With `kill`, servers are killed instead, also right between writing Powah's file and the ledger | As long as you ask, plus 1 min |
 | `crash.py [rounds] [seed]` | Killing servers and the database at random loses and duplicates nothing | 7 min for 20 rounds |
+| `sync_check.py [switch\|mods\|crash\|saved] [times]` | Inventory sync with PlayerSync. **Not solved yet: `crash` fails, and `mods` needs a fixed PlayerSync in `$PLAYERSYNC_JAR`.** See WP2 in `AGENTS.md` | 2 to 5 min |
 
-Run `unit.py` first, or `all.sh` for everything except `power.py` and `crash.py`. Logs and worlds are in `ci/work/`, or in `$TENDRILS_CI_DIR`.
+Run `unit.py` first, or `all.sh` for everything except `power.py`, `crash.py` and `sync_check.py`. Logs and worlds are in `ci/work/`, or in `$TENDRILS_CI_DIR`.
 
 They all use the same ports. To run two at once, give the second its own network and folder:
 
