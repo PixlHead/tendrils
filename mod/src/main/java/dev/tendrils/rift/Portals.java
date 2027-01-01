@@ -7,7 +7,6 @@ import dev.tendrils.hub.SpawnProtection;
 import dev.tendrils.power.PowerLink;
 import dev.tendrils.server.TendrilsServer;
 import dev.tendrils.travel.HomeWorld;
-import dev.tendrils.travel.ProxyLink;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -229,7 +228,7 @@ public final class Portals {
         HomePortalEntity portal = player.isAlive() && !player.isSpectator() ? at(player.level(), player.blockPosition()) : null;
         if (portal == null) inside.remove(player.getUUID());
         else if (inside.add(player.getUUID())) {
-            if (HomeWorld.active()) ProxyLink.connect(player, Settings.HUB);
+            if (HomeWorld.active()) TendrilsServer.get().sync().send(player, Settings.HUB, false);
             else if (portal.owner() != null) enter(player, portal);
         }
     }
@@ -266,7 +265,7 @@ public final class Portals {
                         ? "It only opens while they're online, or for whoever carries a Rift Charm from them."
                         : "It only opens for whoever carries a Rift Charm from them."));
             } else {
-                ProxyLink.connect(player, trip.home().get());
+                server.sync().send(player, trip.home().get(), false);
             }
         });
     }

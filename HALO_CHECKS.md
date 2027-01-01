@@ -58,6 +58,28 @@ Passed in the cloud, needs a real check. The cloud used bare NeoForge servers wi
 - [ ] **Transfers.** Run `docker compose exec hub rcon-cli tendrils status`, then the same for `home-1`.
       Pass: both say `Transfers: READY`.
 
+## WP2 Inventory sync
+
+Passed in the cloud with two bare servers and the versions of Curios, AE2, Refined Storage and Sophisticated Backpacks
+in ATM10 8.8. Do these before anyone has real progress (gate G6).
+
+- [ ] **Your items come along.** Fill your inventory, armor, ender chest and Curios slots with modded gear. Include a full backpack, an AE2
+      cell and a Refined Storage disk with items on them. Go through your portal and back 5 times.
+      Pass: everything is the same each time, also inside the backpack and on the disk.
+- [ ] **How long it takes.** Each trip saves the whole world. Look at the times with
+      `docker compose logs hub home-1 | grep "Saved this world"`, and have someone else play in the hub while you travel.
+      Pass: they don't notice. Send the agent the times, whatever they are.
+- [ ] **Big mods.** Try what you use most that holds other things: tool belts, toolboxes, Mekanism items, portable cells.
+      Pass: full when you arrive. Write down whatever is empty or says it can't leave, and don't use it for travelling.
+- [ ] **What stays behind.** Put something in a Mekanism personal chest, pick it up and go through a portal.
+      Pass: a message says that it can't leave. Go through again. Pass: it's gone, and back in your inventory when you return.
+- [ ] **Log out at home.** Take something from a chest at home, and log out there. Join again.
+      Pass: you're in the hub with it. Go home. Pass: it isn't in the chest as well.
+- [ ] **A crash.** At home, take something from a chest and go to the hub. Right then, run `docker compose kill home-1`, and
+      `docker compose start home-1`. Go home. Pass: you have it, and it isn't in the chest as well.
+- [ ] **Crash while you're home.** Run `docker compose kill home-1` while you're in it, and join again at once.
+      Pass: a message says your items are still in `home-1`. Start it, and join. Pass: you're in the hub with your items.
+
 ## WP4 Hub world
 
 Passed in the cloud, needs a real check. The cloud couldn't test any ATM10 item or block.
@@ -125,7 +147,7 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **The end of a raid.** Raid again, and log out with the owner's account.
       Pass: the raider can stay about 5 minutes, and is then in the hub. Until the owner is back, the portal stays shut.
 - [ ] **A home that stops.** While you're home, run `docker compose stop home-1`.
-      Pass: you land in the hub. The portal then gives a message. Start it again with
+      Pass: you land in the hub, or can join it again within a minute. The portal then gives a message. Start it again with
       `docker compose start home-1`.
 
 ## WP6 Power link

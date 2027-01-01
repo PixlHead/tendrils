@@ -59,7 +59,7 @@ final class TestLink {
             }
         });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(withPower(Commands.literal("citest"))
-                .then(TestItems.bag()).then(TestItems.fill()).then(TestItems.inside()).then(TestItems.count(e.getBuildContext())).then(TestItems.move(e.getBuildContext()))
+                .then(TestItems.bag()).then(TestItems.fill()).then(TestItems.empty()).then(TestItems.inside()).then(TestItems.count(e.getBuildContext())).then(TestItems.move(e.getBuildContext()))
                 .then(Commands.literal("make").then(Commands.argument("perSecond", LongArgumentType.longArg(0)).executes(c -> {
                     perSecond = LongArgumentType.getLong(c, "perSecond");
                     System.out.println("CITEST making " + perSecond);
@@ -69,6 +69,12 @@ final class TestLink {
                 .then(Commands.literal("connect").then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.argument("server", StringArgumentType.word()).executes(c -> {
                             ProxyLink.connect(EntityArgument.getPlayer(c, "player"), StringArgumentType.getString(c, "server"));
+                            return 1;
+                        }))))
+                // What a portal does, for operators and tests.
+                .then(Commands.literal("send").then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.argument("server", StringArgumentType.word()).executes(c -> {
+                            TendrilsServer.get().sync().send(EntityArgument.getPlayer(c, "player"), StringArgumentType.getString(c, "server"), true);
                             return 1;
                         }))))
                 .then(Commands.literal("report").executes(c -> {

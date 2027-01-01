@@ -5,6 +5,8 @@ import dev.tendrils.Tendrils;
 import dev.tendrils.db.Database;
 import dev.tendrils.db.JdbcLedger;
 import dev.tendrils.homes.HomeStore;
+import dev.tendrils.sync.PlayerSync;
+import dev.tendrils.sync.SyncStore;
 import dev.tendrils.transfer.Endpoint;
 import dev.tendrils.transfer.TransferEngine;
 import dev.tendrils.transfer.WorldLedger;
@@ -45,6 +47,7 @@ public final class TendrilsServer {
     private final Versions versions;
     private final Database database;
     private final HomeStore homes;
+    private final PlayerSync sync;
     private final ExecutorService dbThread;
     private final Queue<Runnable> mainTasks = new ConcurrentLinkedQueue<>();
     private final Map<String, Endpoint> endpoints = new ConcurrentHashMap<>();
@@ -57,6 +60,7 @@ public final class TendrilsServer {
         this.versions = new Versions(settings.packVersion(), Tendrils.version());
         this.database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
         this.homes = new HomeStore(database);
+        this.sync = new PlayerSync(this, new SyncStore(database, settings.server()));
         this.dbThread = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "Tendrils database");
             t.setDaemon(true);
@@ -101,6 +105,10 @@ public final class TendrilsServer {
     /** Use it on the database thread only: see {@link #db}. */
     public HomeStore homes() {
         return homes;
+    }
+
+    public PlayerSync sync() {
+        return sync;
     }
 
     /** Null until the server has started. */
@@ -148,6 +156,7 @@ public final class TendrilsServer {
                     }
                 });
         file.onDisk(snapshot -> mainTasks.add(() -> transfers.savedToDisk(snapshot)));
+        sync.started();
     }
 
     private Endpoint endpoint(String link) {
@@ -159,6 +168,7 @@ public final class TendrilsServer {
         runMainTasks();
         if (transfers != null && minecraft.getTickCount() % 20 == 0) transfers.tick();
         if (minecraft.getTickCount() % ONLINE_TICKS == 0) reportOnline();
+        sync.tick();
     }
 
     /** So that every server knows who is online. If it fails, the next one is soon. */
@@ -193,7 +203,8 @@ public final class TendrilsServer {
     /** The world has been saved for the last time. Tell the database, but don't wait forever. */
     private void stopped() {
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (transfers != null && !transfers.idle() && System.nanoTime() < end) {
+        sync.stopped();
+        while (transfers != null && !(sync.idle() & transfers.idle()) && System.nanoTime() < end) {
             runMainTasks();
             transfers.reportIfReady();
             try {

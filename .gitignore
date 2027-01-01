@@ -15,3 +15,4 @@ reports/
 build/
 ci/work*/
 ci/last-*.log
+mod/logs/

@@ -33,6 +33,21 @@ final class Schema {
             last_seen TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             KEY by_name (name)
         )""",
+        // What a player carries, and the server that has it now. See sync/SyncStore.
+        """
+        CREATE TABLE IF NOT EXISTS player_data (
+            id CHAR(36) PRIMARY KEY,
+            holder VARCHAR(64) NULL,
+            stay CHAR(36) NULL,
+            data LONGBLOB NULL,
+            saved_at TIMESTAMP NULL,
+            KEY by_holder (holder)
+        )""",
+        """
+        CREATE TABLE IF NOT EXISTS heartbeats (
+            server VARCHAR(64) PRIMARY KEY,
+            seen_at DATETIME NOT NULL
+        )""",
         """
         CREATE TABLE IF NOT EXISTS frozen_links (
             link VARCHAR(128) PRIMARY KEY,

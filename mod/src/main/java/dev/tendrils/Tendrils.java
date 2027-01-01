@@ -7,6 +7,7 @@ import dev.tendrils.rift.Portals;
 import dev.tendrils.rift.RiftContent;
 import dev.tendrils.server.AdminCommands;
 import dev.tendrils.server.TendrilsServer;
+import dev.tendrils.sync.PlayerSync;
 import dev.tendrils.travel.HomeWorld;
 import dev.tendrils.travel.ProxyLink;
 import dev.tendrils.version.VersionGate;
@@ -32,6 +33,7 @@ public final class Tendrils {
         RiftContent.register(modBus);
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         TendrilsServer.register(NeoForge.EVENT_BUS);
+        PlayerSync.register(NeoForge.EVENT_BUS);
         HubWorld.register(NeoForge.EVENT_BUS);
         PowerLink.register(NeoForge.EVENT_BUS);
         Portals.register(NeoForge.EVENT_BUS);

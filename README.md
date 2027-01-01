@@ -50,7 +50,8 @@ To become an operator, do this while you're online on that server:
 
     docker compose exec hub rcon-cli op YourName
 
-Players need no commands: everything works with portals and items. Inventories are **not** shared yet.
+Players need no commands: everything works with portals and items. What you carry comes along: inventory,
+armor, ender chest, curios, backpacks, disks, experience and health. A few items can't leave a world. You're told, and they wait there for you.
 Operators can skip the walk with `/tendrils go home` and `/tendrils go hub`.
 
 ## Power from home
@@ -107,8 +108,7 @@ in the hub, and build walls around it, with no gaps.
 - They can break, take and fight for everything that isn't claimed.
 - A raid can't start while the owner is offline. If the owner leaves during one, it ends after 5 minutes.
 
-Don't turn raids on before inventories are shared: raiders would arrive without their gear, and
-couldn't take anything home. And back up first. To turn them on, set `raids = true` in
+Don't turn raids on before the inventory checks in `HALO_CHECKS.md` have passed. And back up first. To turn them on, set `raids = true` in
 `data/hub/config/tendrils-common.toml`. It works within seconds, without a restart.
 
 ## Spawn
@@ -122,6 +122,9 @@ mode. To change the size, edit `config/tendrils-common.toml` in the hub's data.
 |---|---|
 | "Your versions don't match this server" | Do what the message says |
 | Kicked with a mod or channel mismatch | A mod was added, removed or changed on the client |
+| "Your items are still in home-1" | That server crashed or is still saving. Once it runs again, they can join |
+| The same, and that server is gone for good | `docker compose exec hub rcon-cli tendrils unlock TheirName`. It explains what they get |
+| "This world is being backed up" | Wait until `./backup.sh` is done. Nobody can travel until then |
 | A link is frozen | See "Frozen links" below |
 | `Unable to verify player details` | Run `./deploy.sh`, then `docker compose restart` |
 | `too many known packs`, or a limit error in the proxy log | Raise the matching number in `base.yml` |

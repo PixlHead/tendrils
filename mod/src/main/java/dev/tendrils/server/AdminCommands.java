@@ -6,7 +6,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.tendrils.Settings;
 import dev.tendrils.homes.HomeStore;
 import dev.tendrils.transfer.TransferEngine;
-import dev.tendrils.travel.ProxyLink;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -35,6 +34,10 @@ public final class AdminCommands {
                         .then(Commands.argument("link", StringArgumentType.string())
                                 .executes(c -> needsConfirm(c, "This writes off everything unfinished on that link."))
                                 .then(Commands.literal("confirm").executes(AdminCommands::resetLink)))))
+                .then(Commands.literal("unlock").then(Commands.argument("player", StringArgumentType.word())
+                        .executes(c -> needsConfirm(c, "Use this only if the server that has this player's items won't start again. "
+                                + "They get what they had when they last arrived there, and whatever they moved there since may be lost or doubled."))
+                        .then(Commands.literal("confirm").executes(AdminCommands::unlock))))
                 .then(Commands.literal("accept-world")
                         .executes(c -> needsConfirm(c, "This writes off every unfinished transfer of this server. "
                                 + "Use it only after restoring a backup."))
@@ -75,7 +78,7 @@ public final class AdminCommands {
             if (e != null) c.getSource().sendFailure(Component.literal("Failed: " + e.getMessage()));
             else if (to.isEmpty()) c.getSource().sendFailure(Component.literal("You don't have your own world yet."));
             else if (to.get().equals(server.settings().server())) c.getSource().sendFailure(Component.literal("You're already there."));
-            else ProxyLink.connect(player, to.get());
+            else server.sync().send(player, to.get(), true);
         });
         return 1;
     }
@@ -114,6 +117,16 @@ public final class AdminCommands {
         String home = StringArgumentType.getString(c, "home");
         server.db(() -> { server.homes().release(home); return null; },
                 (x, e) -> done(c, e, home + " has no owner now. Its world wasn't changed."));
+        return 1;
+    }
+
+    private static int unlock(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        TendrilsServer server = server(c);
+        String name = StringArgumentType.getString(c, "player");
+        server.db(() -> server.sync().unlock(server.homes().find(name)
+                        .orElseThrow(() -> new IllegalStateException("nobody called " + name + " has ever joined")).id()),
+                (from, e) -> done(c, e, from == null ? "No server has " + name + "'s items, so there's nothing to unlock."
+                        : name + "'s items were locked by " + from + ", and are free now."));
         return 1;
     }
 

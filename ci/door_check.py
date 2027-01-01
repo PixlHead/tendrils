@@ -64,7 +64,7 @@ def run():
     enters("the owner")
     client.send("leave")
     db.kill()
-    enters("the owner, while the database is away")
+    refused("the owner too, while the database is away: it has their items", "can't check who may enter")
     check.finish()
 
 

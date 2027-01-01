@@ -60,6 +60,7 @@ services:
       MARIADB_PASSWORD_FILE: /run/tendrils/db.password
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
       TZ: "${TZ:-UTC}"
+    command: ["--max-allowed-packet=256M"]     # everything a player carries is one value
     volumes:
       - ./secrets/db.password:/run/tendrils/db.password:ro
       - ./data/db:/var/lib/mysql

@@ -111,14 +111,16 @@ public final class HomeWorld {
             Optional<UUID> owner = server.homes().ownerOf(home);
             return new Answer(owner, owner.isPresent() ? server.homes().pass(id, owner.get()) : Optional.empty());
         }, (answer, error) -> {
-            if (error == null) data().owner(answer.owner().orElse(null));
+            if (error != null) {
+                Tendrils.LOGGER.warn("Can't check whether {} may enter: {}", who.getName(), error.toString());
+                then.accept(null, "This world can't check who may enter right now. Try again in a minute.");
+                return;
+            }
+            data().owner(answer.owner().orElse(null));
             if (id.equals(data().owner)) {
                 then.accept(Role.OWNER, null);
             } else if (server.minecraft().getPlayerList().isOp(who)) {
                 then.accept(Role.OPERATOR, null);
-            } else if (error != null) {
-                Tendrils.LOGGER.warn("Can't check whether {} may enter: {}", who.getName(), error.toString());
-                then.accept(null, "This world can't check who may enter right now. Try again in a minute.");
             } else if (answer.pass().isPresent()) {
                 then.accept(answer.pass().get() ? Role.FRIEND : Role.RAIDER, null);
             } else if (answer.owner().isEmpty()) {
@@ -224,7 +226,7 @@ public final class HomeWorld {
     private static void sendAway(ServerPlayer player, String why) {
         player.sendSystemMessage(Component.literal(why));
         leaving.putIfAbsent(player.getUUID(), player.server.getTickCount());
-        ProxyLink.connect(player, Settings.HUB);
+        TendrilsServer.get().sync().send(player, Settings.HUB, true);
     }
 
     // ---- what the world remembers ----
@@ -233,7 +235,7 @@ public final class HomeWorld {
         return TendrilsServer.get().minecraft().overworld().getDataStorage().computeIfAbsent(Data.FACTORY, "tendrils_home");
     }
 
-    /** Remembers the owner, who can then come home even when the database is away. */
+    /** Remembers the owner, for everything that can't wait for the database. */
     private static final class Data extends SavedData {
         static final Factory<Data> FACTORY = new Factory<>(Data::new, (tag, r) -> new Data(tag));
         UUID owner;

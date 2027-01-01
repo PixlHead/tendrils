@@ -53,7 +53,7 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `tests/` | Unit tests for the planner, the checks and the scripts, and whether the jar is up to date |
 | `HALO_CHECKS.md` | Everything the owner still has to test on the Halo |
 
-WP3, WP4, WP5 and WP6 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
+WP2, WP3, WP4, WP5 and WP6 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
 Nothing has run on real ATM10 yet.
 
 The scripts were tested with simulated CPUs and a simulated Docker.
@@ -136,12 +136,13 @@ The owner runs `./try.sh dev`. It fetches the branch, shows what changed, runs
 | 0 | WP0 First boot | G1, G2 | `base.yml`, `*.py`, `*.sh` | All of it |
 | 0 | WP3 Mod foundation | nothing | `mod/` core and transport, `ci/` | Loads in ATM10 |
 | 1 | WP1 Operations | WP0 | `ops/`, `*.sh` | Restore and rollback |
-| 1 | WP2 Inventory sync | WP0 | `sync/` | Real modded items |
+| 1 | WP2 Inventory sync | WP3 | `mod/` sync package | Real modded items |
 | 1 | WP4 Hub world | WP3 | `mod/` hub package | Try to escape the hub |
 | 1 | WP5 Home and visiting | WP3 | `mod/` travel package, `proxy/` | Two accounts |
 | 1 | WP6 Power link | WP3 | `mod/` power package | Real Powah setup |
 | 2 | WP7 Item and fluid buffer | WP2, WP6 | `mod/` storage package | Real AE2 setup |
 | 3 | WP8 Remote terminal, then crafting | WP7 | `mod/` terminal package | Real AE2 setup |
+| 3 | WP10 Rift Link | WP8 | `mod/` rift and terminal packages | Two accounts, a raid |
 | 3 | WP9 Sleeping homes (optional) | WP1, G7 | `ops/` | All of it |
 
 Packages in the same wave can run in parallel. WP3 doesn't have to wait for WP0.
@@ -167,29 +168,33 @@ Done when a backup of `test-home` has been restored to a new name and boots, and
 deliberately broken commit is rolled back without touching any world.
 
 ### WP2 Inventory sync
-Start with PlayerSync, which needs MySQL or MariaDB. Compare NeoPlayerSync only if it
-fails: that needs PostgreSQL, and its support for Minecraft 1.21.1 must be checked first.
-Add the database to the internal network only, on system CPUs (R2), with backups.
-**Order matters:** the old server must finish saving before the new one loads.
+Built into the mod, in `mod/.../sync`. The owner chose this after PlayerSync failed: it never saves the world, so a server
+killed around a switch lost or duplicated what had just been moved, 12 of 12 times. Its release also crashes with ATM10 8.8's backpacks.
+
+How it works (`PlayerSync` explains each step):
+- One row per player in `player_data`: what they carry, and which server has it now. Only one server can have it.
+- **The order matters.** Whoever leaves, through a portal or by logging out, is first taken out of the world. Then the world is
+  saved and flushed to disk, and their items go from their own player file to the database, which frees them in the same step.
+  Only then does the proxy move them. The next server waits for that during login.
+- After a crash, the server hands on its players' last saved files before anyone can join. Until then they can't join anywhere,
+  because nobody else knows what they have. `/tendrils unlock <player>` is for a server that won't come back.
+- Everything in a player's data travels, except places and what belongs to one world (`Luggage.LOCAL`). So mods that keep items
+  in the player's data need nothing extra.
+- `Contents` takes along what some items keep in the world instead: Sophisticated Backpacks and Storage, and Refined Storage disks.
+- Items on the list `sync.staysBehind` can't leave a world, nor can whatever they're packed in. They wait there for their owner. Add a mod's
+  data component there when its items keep their contents in the world, and there's no `Contents` for it.
+- During a backup the world can't be saved, so nobody can leave until it's done.
+- Move players with `PlayerSync.send`, never with `ProxyLink.connect`: the next server would refuse them.
+
+A server that crashes while someone is playing, or while it's saving the world for someone who leaves, is like a normal Minecraft crash:
+chunks and player files aren't saved in one step, so what was just moved between them can be lost or doubled. From then on, it can't.
+Statistics, advancements and EnderDrives contents stay on each server.
 
 Done when these survive 50 switches in each direction, with counts compared before
 and after: inventory, armor, ender chest, Curios, Sophisticated Backpacks, full AE2
 cells, Refined Storage disks, and enchanted gear. Also kill a server mid-switch and
 show nothing was lost or duplicated. Mods that can't be synced are listed, and
 blocked from travelling if they could duplicate.
-
-What the cloud tests of PlayerSync 2.1.6 showed (`ci/sync_check.py`, with the mod versions of ATM10 8.8):
-- NeoPlayerSync is out: it only exists for Minecraft 26.x.
-- Without crashes, 100 of 100 switches kept every vanilla item. AE2 cells, Curios, Refined Storage disks and
-  backpacks survived 20 of 20, but only in a build with the fix below.
-- The release crashes the server when anyone joins, because of Sophisticated Backpacks 3.26.27. The fix is in its source
-  (commit `eb6b71c`), but not released.
-- It never saves the world. A server killed around a switch lost or duplicated everything that had moved between
-  the player and a chest, 12 of 12 times. With the world saved right before the switch: 0 of 12.
-- From its code, not tested: if the old server takes over 2 seconds to start its save, the new one goes ahead with the older copy.
-
-Whatever does the sync: save the world first, then the player's items, then let the next server load them. Someone who
-logs out at home and joins again lands in the hub, so this also counts for logging out, not only for portals.
 
 ### WP3 Mod foundation
 A NeoForge 21.1.268 / Java 21 mod with the ID `tendrils` (display name Tendrils), with its jar in `shared/mods/`
@@ -236,7 +241,7 @@ Claims protect everywhere, inside homes too, so a fully claimed base is safe in 
 - Every home has one portal back (`WayBack`). Visitors arrive in it, and it's their only way out.
 - A Rift Charm belongs to one portal, and lets whoever carries it through at any time.
 - Without a charm it's a raid. That needs `home.raids` in the hub's config, which is off by default
-  until WP2 and nightly backups (WP1) work, and the owner must be online. Servers report who is online every 10 seconds.
+  until WP2 is checked and nightly backups (WP1) work, and the owner must be online. Servers report who is online every 10 seconds.
 - The hub writes a pass to the database as someone steps in. The home lets nobody else in, so a proxy
   mistake doesn't let strangers in. Disable the proxy's `/server` command for players.
 - Raiders can't use commands at home, or send anything to FTB Chunks: they could claim the owner's land.
@@ -279,6 +284,15 @@ Done when 10,000 random transfers with random server kills lose and duplicate no
 Its own screen, not AE2's wireless terminal. It shows the home network, requests items
 through WP7's protocol, and says clearly when home is offline. Then add autocrafting
 requests.
+
+### WP10 Rift Link
+The owner's idea: a late-game item that connects players to their own world wherever they are, so that raiders who bring one
+are much more dangerous. Normal wireless gear can't do that, because it only works inside one server.
+- It takes items from the home's storage and charges gear from its power, both with a limit per second.
+- Loot can't be sent home through it. It has to be carried out through the portal.
+- It works for whoever holds it, like a charm: lose it in a raid, and the defender can use your storage until you shut it off at home.
+- The recipe takes Rift Shards and expensive AE2 and Powah parts.
+- Before raids are turned on: a raider's ordinary AE2 terminal must not open the victim's network. See "Known traps".
 
 ### WP9 Sleeping homes
 Stop homes that have been empty for a while, and start them on demand. Keep a home

@@ -43,6 +43,7 @@ def run():
     def step_in(server, client, x, y, z):
         client.chat.clear()
         server.command(f"tp {client.player} {x + 0.5} {y} {z + 3.5}")
+        client.wait("stepping out", lambda s: abs(s["z"] - z - 3.5) < 1)      # a busy server may take both steps at once
         time.sleep(0.7)
         server.command(f"tp {client.player} {x + 0.5} {y} {z + 0.5}")
 
@@ -147,18 +148,23 @@ def run():
     check(True, "but ends when they've been away for 5 minutes")
     turned_away(steve, "It only opens while they're online", "nobody can start a raid while the owner is away")
 
-    # ---- a home that goes down must not take its players off the network ----
+    # ---- a home that goes down ----
     alex.connect(proxy.port)
     time.sleep(1)
-    go(steve, home1, hub, *portal), go(alex, home1, hub, *portal)
-    before = len(hub.log())
+    hub.command("give Alex diamond 7", "Gave")
+    go(alex, home1, hub, *portal)
     home1.kill()
-    arrives(steve, hub, before), arrives(alex, hub, before)
-    check(True, "when a home crashes, everyone in it lands in the hub")
-    step_in(hub, alex, *portal)
-    time.sleep(5)
-    s = alex.send("state")
-    check(s["playing"] and s["chat"], "the portal while it's down: a message, and you stay in the hub", s)
+    s = alex.wait("being refused", lambda s: "disconnected" in s, 60)
+    check("still in home-1" in s["disconnected"], "when a home crashes, whoever was in it has to wait, because it has their items", s["disconnected"])
+    db.sql(f"UPDATE players SET last_seen = CURRENT_TIMESTAMP WHERE id = '{ALEX}'")
+    s = step_in(hub, steve, *portal)
+    s = told(steve, "isn't running right now")
+    check(s["playing"], "nobody else can go there, and they stay in the hub", s)
+    home1.start()
+    time.sleep(2)
+    check(alex.connect(proxy.port)["playing"], "once it runs again, they can join")
+    time.sleep(1)
+    check(hub.test("items entity Alex container.* diamond[count=7]"), "with their items")
     print("     " + repr(s["chat"]))
     check.finish()
 

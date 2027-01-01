@@ -98,6 +98,7 @@ def run():
     time.sleep(1)
     check(hub.test(f"block {px} {y} {pz} tendrils:home_portal"), "neither TNT nor another player can break it")
     hub.command(f"fill {px - 5} {y - 1} {pz - 5} {px + 5} {y - 1} {pz + 5} end_stone")      # the TNT took the floor
+    hub.command("kill @e[type=item]"), hub.command("clear Alex")      # or the rubble comes along, and a click needs an empty hand
 
     before = len(home.log())
     hub.command(f"tp Alex {px + 0.5} {y} {pz + 0.5}")
@@ -116,6 +117,7 @@ def run():
 
     def step_in(server, who, x, y, z):
         server.command(f"tp {who.player} {x + 0.5} {y} {z + 3.5}")
+        who.wait("stepping out", lambda s: abs(s["z"] - z - 3.5) < 1)
         time.sleep(0.7)
         server.command(f"tp {who.player} {x + 0.5} {y} {z + 0.5}")
 

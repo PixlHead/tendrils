@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.EntityCapability;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** Counts a player's items, and moves some between them and a chest like a player would, in one tick. */
@@ -71,6 +73,19 @@ final class TestItems {
                 IItemHandler handler = s.getCapability(Capabilities.ItemHandler.ITEM);
                 if (handler != null) handler.insertItem(0, new ItemStack(Items.IRON_INGOT, 64), false);
                 else if (isDisk(s)) TestDisk.insert(player.level(), s, 64);
+                else if (TestStorage.is(s)) TestStorage.set(s, 64);
+            }
+            return 1;
+        }));
+    }
+
+    /** Takes everything out of the player's bags again. */
+    static LiteralArgumentBuilder<CommandSourceStack> empty() {
+        return Commands.literal("empty").then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+            for (ItemStack s : EntityArgument.getPlayer(c, "player").getInventory().items) {
+                IItemHandler handler = s.getCapability(Capabilities.ItemHandler.ITEM);
+                if (handler != null) for (int i = 0; i < handler.getSlots(); i++) handler.extractItem(i, 64, false);
+                else if (TestStorage.is(s)) TestStorage.set(s, 0);
             }
             return 1;
         }));
@@ -87,8 +102,18 @@ final class TestItems {
                 long count = 0;
                 if (handler != null) for (int j = 0; j < handler.getSlots(); j++) count += handler.getStackInSlot(j).getCount();
                 else if (isDisk(s)) count = TestDisk.stored(player.level(), s);
+                else if (TestStorage.is(s)) count = TestStorage.get(s);
                 else continue;
                 o.addProperty(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), count);
+            }
+            // Curios offers everything a player wears like this. Nobody has it without Curios.
+            IItemHandler worn = player.getCapability(EntityCapability.createVoid(ResourceLocation.parse("curios:item_handler"), IItemHandler.class));
+            for (int i = 0; worn != null && i < worn.getSlots(); i++) {
+                ItemStack s = worn.getStackInSlot(i);
+                IItemHandler handler = s.getCapability(Capabilities.ItemHandler.ITEM);
+                long count = 0;
+                for (int j = 0; handler != null && j < handler.getSlots(); j++) count += handler.getStackInSlot(j).getCount();
+                if (handler != null) o.addProperty("worn " + BuiltInRegistries.ITEM.getKey(s.getItem()), count);
             }
             System.out.println("CITEST inside " + o);
             return 1;

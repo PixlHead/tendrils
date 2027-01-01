@@ -1,5 +1,6 @@
 package dev.tendrils;
 
+import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Settings that are the same on every server: config/tendrils-common.toml. */
@@ -29,6 +30,17 @@ public final class Config {
             .comment("How much power (FE) the hub keeps for each player, for when their home is offline.",
                     "At least twice power.maxPerSecond.")
             .defineInRange("power.hubBuffer", 1_000_000_000L, 1L, 1_000_000_000_000_000L);
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STAYS_BEHIND = B
+            .comment("Items that can't leave a world, by item ID or by the name of a data component on them. They wait there for the player.",
+                    "For mods that keep an item's contents in the world, when Tendrils can't take those along.")
+            .defineListAllowEmpty("sync.staysBehind", List.of(
+                    "sophisticatedcore:linked_storage_endpoint",       // one inventory, shared with others in this world
+                    "mekanism:storage_id",                              // personal chests and barrels
+                    "industrialforegoing:infinity_backpack_id",
+                    "actuallyadditions:uuid",                           // sacks
+                    "rftoolsstorage:storage_module_data",
+                    "pocketstorage:psu_uuid"), () -> "", o -> o instanceof String s && s.contains(":"));
 
     public static final ModConfigSpec SPEC = B.build();
 
