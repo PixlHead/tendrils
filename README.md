@@ -103,7 +103,8 @@ while that player is online, and only walls and claims stop them. Claim the land
 in the hub, and build walls around it, with no gaps.
 
 - The owner gets a message when a raider comes in.
-- Raiders arrive at the portal at home. Going back through it is the only way out, unless they die or quit.
+- Raiders arrive at the portal at home. Going back through it is the only way out, unless they die or
+  quit. Whoever quits keeps what they carry, like on any server, and joins again in the hub.
 - They can't use commands there, except to talk, and can't claim land.
 - They can break, take and fight for everything that isn't claimed.
 - A raid can't start while the owner is offline. If the owner leaves during one, it ends after 5 minutes.
