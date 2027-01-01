@@ -4,8 +4,9 @@
   "item.tendrils.rift_shard": "Rift Shard",
   "item.tendrils.rift_key": "Rift Key",
   "item.tendrils.rift_shard.tooltip": "From Rift Ore, deep under the shared world",
-  "item.tendrils.rift_key.tooltip": "Use on the ground in the shared world to open a portal to your own, or at home to move the portal back. It's used up.",
+  "item.tendrils.rift_key.tooltip": "Use on the ground in the shared world to open a portal to your own, or at home to move the portal there. Break your portal to get the key back.",
   "item.tendrils.rift_charm": "Rift Charm",
   "item.tendrils.rift_charm.tooltip": "Use on your portal in the shared world. Then whoever carries it can go through.",
-  "item.tendrils.rift_charm.attuned": "Opens %s's portal for whoever carries it"
+  "item.tendrils.rift_charm.attuned": "Opens %s's portal for whoever carries it",
+  "item.tendrils.rift_key.locked": "Locked to %s"
 }

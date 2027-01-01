@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -20,13 +21,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Two blocks high. The lower one remembers whose home it leads to. {@link Portals} does the rest. */
+/**
+ * Two blocks high. The lower one remembers whose home it leads to. {@link Portals} does the rest.
+ *
+ * Its hardness is that of bedrock, so that machines, area tools and other players can't break it.
+ * Only {@link #getDestroyProgress} makes an exception, for the owner.
+ */
 final class HomePortalBlock extends BaseEntityBlock {
     private static final MapCodec<HomePortalBlock> CODEC = simpleCodec(HomePortalBlock::new);
+    /** The same with any tool, and long enough that nobody does it by accident. */
+    private static final float TICKS_TO_BREAK = 60;
     private static final VoxelShape ALONG_X = Block.box(0, 0, 6, 16, 16, 10);
     private static final VoxelShape ALONG_Z = Block.box(6, 0, 0, 10, 16, 16);
 
@@ -60,7 +69,42 @@ final class HomePortalBlock extends BaseEntityBlock {
         return isLower(state) ? new HomePortalEntity(pos, state) : null;
     }
 
-    /** If an operator removes one half, the other one goes too. */
+    /** The entity of the portal that this half belongs to, or null. */
+    static HomePortalEntity portal(BlockGetter level, BlockPos pos, BlockState state) {
+        return level.getBlockEntity(isLower(state) ? pos : pos.below()) instanceof HomePortalEntity e ? e : null;
+    }
+
+    private static boolean owns(Player player, BlockGetter level, BlockPos pos, BlockState state) {
+        HomePortalEntity portal = portal(level, pos, state);
+        return portal != null && player.getUUID().equals(portal.owner());
+    }
+
+    /** Both the client and the server ask this, so the client has to know the owner too. */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        return owns(player, level, pos, state) ? 1 / TICKS_TO_BREAK : super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        if (player instanceof ServerPlayer && owns(player, level, pos, state)) {
+            player.displayClientMessage(Component.literal("Hold to break your portal. You get the Rift Key back, locked to you."), true);
+        }
+    }
+
+    /** Only here, and not whenever the block goes: something that moves blocks would duplicate the key. */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                       boolean willHarvest, FluidState fluid) {
+        HomePortalEntity portal = portal(level, pos, state);      // it's gone afterwards
+        boolean broken = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (broken && portal != null && portal.owner() != null && player instanceof ServerPlayer p && !p.isCreative()) {
+            Portals.returnKey(p, pos, new KeyOwner(portal.owner(), portal.ownerName()));
+        }
+        return broken;
+    }
+
+    /** If one half goes, the other one goes too. */
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
                                      BlockPos pos, BlockPos neighborPos) {

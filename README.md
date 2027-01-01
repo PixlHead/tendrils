@@ -79,11 +79,13 @@ wake up at spawn with all your items. To get to your own world:
 3. Craft a **Rift Key** from 4 Rift Shards, 2 diamonds, 2 gold ingots and an ender pearl.
 4. Use the key on the ground, at least 17 blocks from spawn. It turns into a portal to your world.
 
-Nobody can break a portal, not even you, and nobody can open one on land that someone else has claimed.
+Only you can break your portal, and nobody can open one on land that someone else has claimed.
 Another portal in your world leads back. You have one of each:
 
-- **Move the portal in the hub:** use another Rift Key there. The old portal closes.
-- **Move the portal at home:** use a Rift Key at home, in the Overworld. Visitors arrive here too.
+- **Move the portal in the hub:** hold the attack button on it for 3 seconds. You get the key back to open a
+  portal somewhere else, but from then on it only works for you. If you can't reach your portal, use
+  another Rift Key: the old portal closes, and you get its key back.
+- **Move the portal at home:** use a Rift Key at home, in the Overworld. That uses up the key. Visitors arrive here too.
 
 ## Friends
 

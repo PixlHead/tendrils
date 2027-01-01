@@ -218,6 +218,8 @@ Claims protect everywhere, inside homes too, so a fully claimed base is safe in 
 - The way home is a portal in the hub, opened with a Rift Key (`mod/.../rift`). The key takes about one
   evening. Everyone has one portal there: a new one closes the old one, so nobody is stuck with a
   portal that someone else has claimed the land around.
+- Only its owner can break a portal. The key comes back then, and also when a new portal closes the old one. It's
+  locked to the owner, or friends could pass one key around and share one evening's work.
 - Every home has one portal back (`WayBack`). Visitors arrive in it, and it's their only way out.
 - A Rift Charm belongs to one portal, and lets whoever carries it through at any time.
 - Without a charm it's a raid. That needs `home.raids` in the hub's config, which is off by default

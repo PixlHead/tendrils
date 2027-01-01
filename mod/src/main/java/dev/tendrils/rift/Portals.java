@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -70,6 +71,11 @@ public final class Portals {
     /** Uses up the key in the player's hand, and puts a portal here. If anything is wrong, they keep the key. */
     static void open(ServerPlayer player, InteractionHand hand, BlockPos pos, Direction.Axis axis) {
         ServerLevel level = player.serverLevel();
+        ItemStack used = player.getItemInHand(hand);
+        if (KeyOwner.locks(used, player)) {
+            say(player, "This key is locked to " + KeyOwner.of(used).name() + ". Only they can open a portal with it.");
+            return;
+        }
         if (HomeWorld.active()) {
             moveWayBack(player, hand, pos, axis);
             return;
@@ -93,7 +99,7 @@ public final class Portals {
                 return;
             }
             ItemStack key = player.getItemInHand(hand);       // time has passed: look again
-            if (!key.is(RiftContent.RIFT_KEY.get()) || !player.isAlive() || player.level() != level
+            if (!key.is(RiftContent.RIFT_KEY.get()) || KeyOwner.locks(key, player) || !player.isAlive() || player.level() != level
                     || !mayStand(player, level, pos)) return;
             PortalBook book = PortalBook.of(level);
             PortalBook.Place old = book.get(id);
@@ -104,7 +110,9 @@ public final class Portals {
             if (level.getBlockEntity(pos) instanceof HomePortalEntity e) e.owner(id, player.getGameProfile().getName(), rift);
             book.put(id, new PortalBook.Place(pos, rift));
             opened(player, key, pos);
-            say(player, closed ? "A new portal to your world is open. The old one has closed, and its charms are useless now."
+            // Breaking the old one first would have given its key back too.
+            if (closed && !player.isCreative()) returnKey(player, pos, new KeyOwner(id, player.getGameProfile().getName()));
+            say(player, closed ? "A new portal to your world is open. The old one has closed, and its charms are useless now. You get its key back, locked to you."
                     : "The portal to your world is open. Step in to go home. Another one there leads back.");
             if (Config.RAIDS.get()) say(player, "Anyone who reaches it can go through while you're online. Build walls around it, and claim the land.");
         });
@@ -137,7 +145,7 @@ public final class Portals {
             say(player, "There isn't enough room here. A portal needs two free blocks above each other.");
             return false;
         }
-        // Asks claim mods. Nobody can break a portal, so it may not end up on someone else's land.
+        // Asks claim mods. Only its owner can break a portal, so it may not end up on someone else's land.
         for (BlockPos p : new BlockPos[] {pos, pos.above()}) {
             if (EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, p), Direction.UP)) {
                 say(player, "You can't build here, so you can't open a portal here either.");
@@ -161,6 +169,15 @@ public final class Portals {
         level.setBlock(pos.above(), portal.half(axis, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
+    /** Gives a key back when its portal is broken or replaced, locked to the portal's owner. */
+    static void returnKey(ServerPlayer breaker, BlockPos pos, KeyOwner owner) {
+        if (breaker.getUUID().equals(owner.id()) && !(breaker instanceof FakePlayer)) {
+            breaker.getInventory().placeItemBackInInventory(owner.key());      // drops it if there's no room
+        } else {
+            Block.popResource(breaker.serverLevel(), pos, owner.key());
+        }
+    }
+
     /** Also loads the chunk. */
     static boolean stands(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).is(RiftContent.HOME_PORTAL.get());
@@ -179,8 +196,7 @@ public final class Portals {
 
     private static HomePortalEntity at(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!state.is(RiftContent.HOME_PORTAL.get())) return null;
-        return level.getBlockEntity(HomePortalBlock.isLower(state) ? pos : pos.below()) instanceof HomePortalEntity e ? e : null;
+        return state.is(RiftContent.HOME_PORTAL.get()) ? HomePortalBlock.portal(level, pos, state) : null;
     }
 
     /** A click with an empty hand: where does this lead, and how is the owner's power doing? */

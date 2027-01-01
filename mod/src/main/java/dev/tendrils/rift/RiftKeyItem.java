@@ -1,8 +1,13 @@
 package dev.tendrils.rift;
 
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 
@@ -10,6 +15,15 @@ import net.minecraft.world.item.context.UseOnContext;
 final class RiftKeyItem extends DescribedItem {
     RiftKeyItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
+        KeyOwner owner = KeyOwner.of(stack);
+        if (owner != null) {
+            lines.add(Component.translatable(getDescriptionId() + ".locked", owner.name()).withStyle(ChatFormatting.AQUA));
+        }
     }
 
     @Override

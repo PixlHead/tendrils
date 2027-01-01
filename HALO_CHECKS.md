@@ -99,15 +99,18 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **The portal.** As a normal player with a Rift Key, use it on the ground outside spawn.
       Pass: a portal appears, the key is gone, and stepping in takes you to your own world. You arrive
       in another portal, and it does nothing until you step out and in. Then it brings you back.
-- [ ] **Nobody can move the portal.** Try ATM10's tools on it: hammers, a building gadget, Mekanism's
-      cardboard box, a quarry, and explosives.
+- [ ] **Nobody else can move the portal.** With a second account, try ATM10's tools on it: hammers, a
+      building gadget, Mekanism's cardboard box, a quarry, and explosives.
       Pass: the portal stays.
+- [ ] **You can break your own portal.** Hold the attack button on it.
+      Pass: both halves are gone after about 3 seconds, and you have a Rift Key that says it's locked
+      to you. The second account can't open a portal with it. You can.
 - [ ] **The portal at home.** Look at where it stands in a new ATM10 world.
       Pass: it's near spawn and easy to reach, not in a tree, a cave or a building. Use a Rift Key somewhere
       else at home. Pass: it moves there.
 - [ ] **A friend's charm.** Craft a Rift Charm and use it on your portal in the hub. Give it to a second account.
       Pass: without the charm they can't go through. With it they can, also while you're offline.
-      Open a new portal with a second key. Pass: the old portal is gone, and the charm does nothing.
+      Open a new portal with a second key. Pass: the old portal is gone, you get its key back, and the charm does nothing.
 - [ ] **Claimed land.** In the hub, claim the chunk around your portal on the map, and build walls with a door.
       With the second account, try to break a wall, open the door, and place a Rift Key's portal inside
       your claim. Pass: none of it works. Then try everything that moves a player through walls: ender pearls,
