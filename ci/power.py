@@ -83,9 +83,10 @@ def run():
     home.command("citest flow 900000", "CITEST flow")
     hub.command("citest flow 800000", "CITEST flow")
     time.sleep(8)
-    alex.send("command home power")
+    x, y, z = home.way_back()
+    alex.send(f"use {x} {y} {z}")
     s = alex.wait("the power status", lambda s: any("Everything on channel 1 goes to the hub" in c for c in s["chat"]))
-    check(True, "/home power explains the link")
+    check(True, "a click on the portal explains the link")
     alex.kill()
 
     end, last, worst, outages, half = time.time() + minutes * 60, None, 0, 0, 0

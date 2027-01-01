@@ -24,8 +24,10 @@ Agents: add checks when a package passes in the cloud. Only the owner ticks them
       Pass: `every server has its own physical cores` says `ok`.
 - [ ] **Switching (G2).** Join with ATM10 8.8 and `tendrils.jar`. Give yourself the home, with
       `docker compose exec hub rcon-cli tendrils home assign home-1 YourName`. While you're in
-      the hub, make yourself an operator there, because `/home` is for operators only:
-      `docker compose exec hub rcon-cli op YourName`. Then switch 20 times with `/home` and `/hub`.
+      the hub, make yourself an operator there, for the shortcuts:
+      `docker compose exec hub rcon-cli op YourName`. Type `/tendrils go home`, and do the same there:
+      `docker compose exec home-1 rcon-cli op YourName`. Then switch 20 times with `/tendrils go hub`
+      and `/tendrils go home`.
       Pass: no disconnects.
 - [ ] **Better Compatibility Checker is off.** Look at `./check.py` after the first boot.
       Pass: `incompatible mod is off` says `ok` for every server. If not, run the command it shows,
@@ -95,21 +97,30 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **`/server` is gone.** Type `/server home-1` as a normal player.
       Pass: "Unknown command", and `./check.py` says `/server is disabled`.
 - [ ] **The portal.** As a normal player with a Rift Key, use it on the ground outside spawn.
-      Pass: a portal appears, the key is gone, and stepping in takes you to your own world. `/hub`
-      brings you back to the same portal, and it doesn't send you off again until you step out and in.
+      Pass: a portal appears, the key is gone, and stepping in takes you to your own world. You arrive
+      in another portal, and it does nothing until you step out and in. Then it brings you back.
 - [ ] **Nobody can move the portal.** Try ATM10's tools on it: hammers, a building gadget, Mekanism's
       cardboard box, a quarry, and explosives.
       Pass: the portal stays.
-- [ ] **`/home` is no shortcut.** Type `/home` as a normal player.
-      Pass: a message about Rift Keys, and you stay. It doesn't use a place saved with `/sethome`.
-      `/sethome base` and `/home base` still work inside your world.
-- [ ] **Refused visit.** With a second account that isn't invited, type `/visit YourName`.
-      Pass: a message says an invitation is needed, and they stay in the hub.
-- [ ] **Invited visit.** At home, stand somewhere and type `/home spot`. Then `/home invite TheirName`.
-      They type `/visit YourName`.
-      Pass: they see the invitation, and arrive at your spot.
-- [ ] **Invitation taken back.** While they're visiting, type `/home untrust TheirName`.
-      Pass: they're in the hub within about 10 seconds, without being disconnected.
+- [ ] **The portal at home.** Look at where it stands in a new ATM10 world.
+      Pass: it's near spawn and easy to reach, not in a tree, a cave or a building. Use a Rift Key somewhere
+      else at home. Pass: it moves there.
+- [ ] **A friend's charm.** Craft a Rift Charm and use it on your portal in the hub. Give it to a second account.
+      Pass: without the charm they can't go through. With it they can, also while you're offline.
+      Open a new portal with a second key. Pass: the old portal is gone, and the charm does nothing.
+- [ ] **Claimed land.** In the hub, claim the chunk around your portal on the map, and build walls with a door.
+      With the second account, try to break a wall, open the door, and place a Rift Key's portal inside
+      your claim. Pass: none of it works. Then try everything that moves a player through walls: ender pearls,
+      chorus fruit, and teleport and phasing items from mods. Write down whatever gets in. Also claim the
+      chunk below and above, if the map shows heights.
+- [ ] **A raid.** Try this on worlds you can lose, or after `./backup.sh`. Set `raids = true` in
+      `data/hub/config/tendrils-common.toml`. Take the charm away from the second account, and step into your portal with it.
+      Pass: they arrive at your portal at home, and you get a message, also if you're in the hub.
+- [ ] **What raiders can't do.** In the raid, as the raider, open the map and try to claim a chunk. Then
+      type `/home` and `/spawn`, and try to break a block and open a chest in a chunk the owner has claimed.
+      Pass: none of it works. Unclaimed blocks and chests do. Then die. Pass: you're in the hub.
+- [ ] **The end of a raid.** Raid again, and log out with the owner's account.
+      Pass: the raider can stay about 5 minutes, and is then in the hub. Until the owner is back, the portal stays shut.
 - [ ] **A home that stops.** While you're home, run `docker compose stop home-1`.
       Pass: you land in the hub. The portal then gives a message. Start it again with
       `docker compose start home-1`.
@@ -120,15 +131,15 @@ Passed in the cloud with the real Powah mod, needs a real check with a real powe
 
 - [ ] **First power.** At home, connect a generator to an Ender Cell on channel 1 that has Ender
       Extenders in it. In the hub, put an Ender Cell or Gate on channel 1 next to a machine.
-      Pass: the machine runs, and `/home power` shows amounts in both places.
+      Pass: the machine runs, and a click on a portal with an empty hand shows amounts in both places.
 - [ ] **One way.** In the hub, put power into your channel 1 cell.
       Pass: it doesn't show up at home.
 - [ ] **Home offline.** Run `docker compose stop home-1` while the machine in the hub is running.
       Pass: it keeps running from the buffer, and `docker compose logs hub` shows no new Tendrils
       errors. Run `docker compose start home-1`, and the buffer fills up again.
-- [ ] **The books, for an hour.** Note the amounts from `/home power` in both places, with the
+- [ ] **The books, for an hour.** Note the amounts that a click on each portal shows, with the
       generator and the machine disconnected. Connect a full Energy Cell with a known amount to the
       home cell, and an empty one to the hub cell. Come back after an hour.
-      Pass: nothing is missing. What left the first cell is in the second, or shown by `/home power`.
+      Pass: nothing is missing. What left the first cell is in the second, or shown by the portals.
 - [ ] **Your limits.** The limit of 20 million FE per second and the buffer of 1 billion FE are
       guesses. Pass: they suit your setup. If not, tell the agent what you'd like.

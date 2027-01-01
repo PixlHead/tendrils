@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.tendrils.db.Database;
 import dev.tendrils.db.TestDatabase;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,36 +57,40 @@ class HomeStoreTest {
     }
 
     @Test
-    void guests() throws Exception {
-        homes.seen(STEVE, "Steve");
-        assertFalse(homes.mayVisit(ALEX, STEVE));
-        assertTrue(homes.mayVisit(ALEX, ALEX));
+    void passes() throws Exception {
+        assertEquals(Optional.empty(), homes.pass(STEVE, ALEX));
+        homes.givePass(STEVE, ALEX, false);
+        assertEquals(Optional.of(false), homes.pass(STEVE, ALEX));
+        assertEquals(Optional.empty(), homes.pass(ALEX, STEVE), "a pass only works one way");
+        homes.givePass(STEVE, ALEX, true);
+        assertEquals(Optional.of(true), homes.pass(STEVE, ALEX), "the newest pass counts");
+        homes.givePass(STEVE, STEVE, false);
+        assertEquals(Optional.empty(), homes.pass(STEVE, ALEX), "only the last portal counts");
 
-        homes.invite(ALEX, STEVE, 30);
-        assertTrue(homes.mayVisit(ALEX, STEVE));
-        assertFalse(homes.mayVisit(STEVE, ALEX), "an invitation only works one way");
-        assertEquals(30, homes.guests(ALEX).values().iterator().next());
-        homes.invite(ALEX, STEVE, 5);
-        assertEquals(30, homes.guests(ALEX).values().iterator().next(), "a new invitation must not shorten the old one");
-
-        homes.trust(ALEX, STEVE);
-        homes.invite(ALEX, STEVE, 5);
-        assertEquals(Map.of(new HomeStore.Player(STEVE, "Steve"), -1L), homes.guests(ALEX), "trust stays trust");
-
-        assertTrue(homes.untrust(ALEX, STEVE));
-        assertFalse(homes.untrust(ALEX, STEVE));
-        assertFalse(homes.mayVisit(ALEX, STEVE));
+        update("UPDATE passes SET ends_at = UTC_TIMESTAMP() - INTERVAL 1 SECOND");
+        assertEquals(Optional.empty(), homes.pass(STEVE, STEVE), "passes end");
     }
 
     @Test
-    void invitationsEnd() throws Exception {
-        homes.invite(ALEX, STEVE, 30);
+    void knowsWhoIsOnline() throws Exception {
+        assertFalse(homes.seenWithin(ALEX, 60), "never been here");
+        homes.seen(ALEX, "Alex");
+        homes.seen(STEVE, "Steve");
+        assertTrue(homes.seenWithin(ALEX, 60));
+        update("UPDATE players SET last_seen = CURRENT_TIMESTAMP - INTERVAL 90 SECOND");
+        assertFalse(homes.seenWithin(ALEX, 60));
+        assertTrue(homes.seenWithin(ALEX, 120));
+        homes.online(List.of(ALEX));
+        assertTrue(homes.seenWithin(ALEX, 60));
+        assertFalse(homes.seenWithin(STEVE, 60));
+        assertEquals(Optional.of("Alex"), homes.nameOf(ALEX));
+    }
+
+    private void update(String sql) throws Exception {
         db.transaction(c -> {
             try (var s = c.createStatement()) {
-                return s.executeUpdate("UPDATE guests SET ends_at = UTC_TIMESTAMP() - INTERVAL 1 SECOND");
+                return s.executeUpdate(sql);
             }
         });
-        assertFalse(homes.mayVisit(ALEX, STEVE));
-        assertTrue(homes.guests(ALEX).isEmpty());
     }
 }

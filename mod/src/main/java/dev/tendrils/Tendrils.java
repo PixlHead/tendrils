@@ -9,9 +9,7 @@ import dev.tendrils.server.AdminCommands;
 import dev.tendrils.server.TendrilsServer;
 import dev.tendrils.travel.HomeWorld;
 import dev.tendrils.travel.ProxyLink;
-import dev.tendrils.travel.TravelCommands;
 import dev.tendrils.version.VersionGate;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -39,7 +37,6 @@ public final class Tendrils {
         Portals.register(NeoForge.EVENT_BUS);
         HomeWorld.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(AdminCommands::register);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TravelCommands::register);
     }
 
     public static String version() {

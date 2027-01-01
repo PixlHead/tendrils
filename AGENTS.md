@@ -211,19 +211,27 @@ The biome is in no biome tags on purpose, and the ore isn't in `c:ores`: other m
 to add their ores and structures, and to make ores out of nothing.
 
 ### WP5 Home and visiting
-The way home is a portal in the hub, opened with a Rift Key (`mod/.../rift`). The key takes about
-one evening, and is used up. `/hub` is free. `/home` only takes operators home, and nobody can be
-visited before they have opened a portal, or two friends could skip the work by swapping worlds.
-Also `/visit <player>`, invites and trust lists. Disable the proxy's `/server` command
-for players, because it lets anyone enter any home. Homes also check access themselves,
-so a proxy mistake doesn't let strangers in. Arrive at the owner's visitor spot.
+The owner's rules: no commands for players, only items and portals. Worlds can be raided by whoever
+reaches a portal that isn't secured. Walls and land claims are the only defence: no locks.
+
+- The way home is a portal in the hub, opened with a Rift Key (`mod/.../rift`). The key takes about one
+  evening. Everyone has one portal there: a new one closes the old one, so nobody is stuck with a
+  portal that someone else has claimed the land around.
+- Every home has one portal back (`WayBack`). Visitors arrive in it, and it's their only way out.
+- A Rift Charm belongs to one portal, and lets whoever carries it through at any time.
+- Without a charm it's a raid. That needs `home.raids` in the hub's config, which is off by default
+  until WP2 and nightly backups (WP1) work, and the owner must be online. Servers report who is online every 10 seconds.
+- The hub writes a pass to the database as someone steps in. The home lets nobody else in, so a proxy
+  mistake doesn't let strangers in. Disable the proxy's `/server` command for players.
+- Raiders can't use commands at home, or send anything to FTB Chunks: they could claim the owner's land.
+- `/tendrils go home` and `/tendrils go hub` are shortcuts for operators.
 
 A home must refuse during login, never later: once it has sent its registries, a refused
 player's game drops out with "Network Protocol Error" instead of staying in the hub.
 Look players up in the `players` table, never by Minecraft's own name lookup: the game servers
 run in offline mode, where unknown names get a made-up ID.
 
-Done when G2 passes with two accounts, including a refused visit.
+Done when G2 passes with two accounts, including a refused visit and a raid.
 
 ### WP6 Power link
 Powah keeps ender power per player UUID and channel, in
@@ -290,7 +298,7 @@ How `mod/.../transfer` does this:
 
 - AE2 wireless terminals store only a dimension and coordinates. If two homes have an
   access point in the same place, a visitor's terminal can open the wrong network.
-  Don't hand out template worlds with prebuilt AE2.
+  Don't hand out template worlds with prebuilt AE2. Once WP2 works, raiders bring their own terminals.
 - Better Compatibility Checker ships in ATM10 but breaks with the proxy. It's disabled on servers.
   Its file name changes between releases, so `check.py` looks for the mod's ID, `bcc`. The pattern
   in `base.yml` is only used when the pack is unpacked: changing it does nothing to a server that exists.
@@ -298,6 +306,7 @@ How `mod/.../transfer` does this:
 - Docker's published ports can bypass `ufw`. Don't rely on `ufw` to hide the proxy.
 - Minecraft's client starts receiving before it can send when it changes servers, and about 1 in 200
   switches broke on that. `ClientProtocolMixin` fixes the order, so it only works for players with the current jar.
+- FTB Chunks and FTB Teams keep claims and teams on each server. A team in the hub is no team at home.
 - Quest progress stays on each server.
 - Removing a line from `instances.conf` stops that server but keeps `data/<name>`.
 - Changing `CORES_PER_INSTANCE`, or the order of `instances.conf`, restarts servers.

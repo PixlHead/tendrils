@@ -9,6 +9,7 @@ import dev.tendrils.transfer.Endpoint;
 import dev.tendrils.transfer.TransferEngine;
 import dev.tendrils.transfer.WorldLedger;
 import dev.tendrils.version.Versions;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
@@ -31,6 +32,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Everything Tendrils keeps while a hub or home is running. There's none in single player. */
 public final class TendrilsServer {
+    private static final int ONLINE_TICKS = 200;
     private static volatile TendrilsServer current;
 
     /** Work for the database thread. */
@@ -156,6 +158,13 @@ public final class TendrilsServer {
     private void tick() {
         runMainTasks();
         if (transfers != null && minecraft.getTickCount() % 20 == 0) transfers.tick();
+        if (minecraft.getTickCount() % ONLINE_TICKS == 0) reportOnline();
+    }
+
+    /** So that every server knows who is online. If it fails, the next one is soon. */
+    private void reportOnline() {
+        List<UUID> players = minecraft.getPlayerList().getPlayers().stream().map(ServerPlayer::getUUID).toList();
+        if (!players.isEmpty()) db(() -> { homes.online(players); return null; }, (x, e) -> { });
     }
 
     private void runMainTasks() {

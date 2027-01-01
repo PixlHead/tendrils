@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.tendrils.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["EntityMixin", "FlowingFluidMixin", "NetworkRegistryMixin", "ServerLevelMixin", "ServerLoginMixin"],
+  "mixins": ["EntityMixin", "FlowingFluidMixin", "NetworkRegistryMixin", "ServerGameMixin", "ServerLevelMixin", "ServerLoginMixin"],
   "client": ["ClientProtocolMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -11,9 +11,15 @@ public final class Config {
                     "Operators in creative mode can.")
             .defineInRange("hub.protectedSpawnRadius", 16, 0, 1000);
 
-    public static final ModConfigSpec.IntValue INVITE_MINUTES = B
-            .comment("How long an invitation to a home lasts. Trusted players can always come in.")
-            .defineInRange("home.inviteMinutes", 60, 1, 7 * 24 * 60);
+    public static final ModConfigSpec.BooleanValue RAIDS = B
+            .comment("Whether anyone who reaches a player's portal can go through it while that player is online.",
+                    "If not, it takes a Rift Charm from them. Only the hub's setting counts.",
+                    "Back up first: raiders can break everything that isn't claimed.")
+            .define("home.raids", false);
+
+    public static final ModConfigSpec.IntValue RAID_MINUTES = B
+            .comment("How many minutes raiders can stay after the owner has left the network. Each home has its own setting.")
+            .defineInRange("home.raidMinutesAfterOwnerLeft", 5, 1, 24 * 60);
 
     public static final ModConfigSpec.LongValue POWER_PER_SECOND = B
             .comment("The most power (FE) that one home sends to the hub per second. 20 ticks are a second.")

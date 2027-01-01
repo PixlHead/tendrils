@@ -6,9 +6,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.tendrils.Settings;
 import dev.tendrils.homes.HomeStore;
 import dev.tendrils.transfer.TransferEngine;
+import dev.tendrils.travel.ProxyLink;
+import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** /tendrils, for operators and the console. */
@@ -18,6 +21,9 @@ public final class AdminCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("tendrils").requires(s -> s.hasPermission(3))
                 .then(Commands.literal("status").executes(AdminCommands::status))
+                .then(Commands.literal("go")
+                        .then(Commands.literal("hub").executes(c -> go(c, true)))
+                        .then(Commands.literal("home").executes(c -> go(c, false))))
                 .then(Commands.literal("home")
                         .then(Commands.literal("list").executes(AdminCommands::listHomes))
                         .then(Commands.literal("assign").then(Commands.argument("home", StringArgumentType.word())
@@ -57,6 +63,20 @@ public final class AdminCommands {
         server.ledger().balances().forEach((link, amount) -> say(c, link + ": " + amount + " here, "
                 + t.inTransit(link) + " on its way"));
         t.frozenLinks().forEach((link, reason) -> say(c, "FROZEN " + link + ": " + reason));
+        return 1;
+    }
+
+    /** A shortcut for testing. Players use portals. */
+    private static int go(CommandContext<CommandSourceStack> c, boolean toHub) throws CommandSyntaxException {
+        TendrilsServer server = server(c);
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        server.db(() -> toHub ? Optional.of(Settings.HUB) : server.homes().homeOf(player.getUUID()), (to, e) -> {
+            if (player.hasDisconnected()) return;
+            if (e != null) c.getSource().sendFailure(Component.literal("Failed: " + e.getMessage()));
+            else if (to.isEmpty()) c.getSource().sendFailure(Component.literal("You don't have your own world yet."));
+            else if (to.get().equals(server.settings().server())) c.getSource().sendFailure(Component.literal("You're already there."));
+            else ProxyLink.connect(player, to.get());
+        });
         return 1;
     }
 

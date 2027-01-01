@@ -18,19 +18,13 @@ final class Schema {
             server VARCHAR(64) PRIMARY KEY,
             owner CHAR(36) NOT NULL UNIQUE
         )""",
-        // Who may enter an owner's home. Without an end it's trust, with one it's an invitation.
+        // Who has just stepped into a portal to someone else's home. The home lets nobody else in.
         """
-        CREATE TABLE IF NOT EXISTS guests (
+        CREATE TABLE IF NOT EXISTS passes (
+            guest CHAR(36) PRIMARY KEY,
             owner CHAR(36) NOT NULL,
-            guest CHAR(36) NOT NULL,
-            ends_at DATETIME NULL,
-            PRIMARY KEY (owner, guest)
-        )""",
-        // Who has opened a portal to their home. Before that, nobody can visit it either.
-        """
-        CREATE TABLE IF NOT EXISTS portals (
-            owner CHAR(36) PRIMARY KEY,
-            opened_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            friend BOOLEAN NOT NULL,
+            ends_at DATETIME NOT NULL
         )""",
         """
         CREATE TABLE IF NOT EXISTS players (

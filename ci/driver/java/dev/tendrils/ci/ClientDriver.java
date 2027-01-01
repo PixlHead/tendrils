@@ -29,6 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Listens on a local port for one command per line, and answers each with one line of JSON. */
 public final class ClientDriver {
@@ -103,6 +104,7 @@ public final class ClientDriver {
             }
             case "useitem" -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             case "slowswitch" -> slowSwitch = true;
+            case "claim" -> PacketDistributor.sendToServer(new Driver.Claim());
             case "quit" -> mc.stop();
             default -> throw new IllegalArgumentException("unknown command " + words[0]);
         }

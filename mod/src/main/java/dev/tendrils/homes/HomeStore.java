@@ -6,7 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -55,18 +55,6 @@ public final class HomeStore {
         return db.transaction(c -> first(c, "SELECT server FROM homes WHERE owner = ?", owner.toString()));
     }
 
-    /** Safe to repeat. */
-    public void openedPortal(UUID owner) throws Exception {
-        db.transaction(c -> {
-            run(c, "INSERT IGNORE INTO portals (owner) VALUES (?)", owner.toString());
-            return null;
-        });
-    }
-
-    public boolean hasPortal(UUID owner) throws Exception {
-        return db.transaction(c -> first(c, "SELECT owner FROM portals WHERE owner = ?", owner.toString())).isPresent();
-    }
-
     public List<UUID> owners() throws Exception {
         return db.transaction(c -> {
             List<UUID> owners = new ArrayList<>();
@@ -89,65 +77,61 @@ public final class HomeStore {
         });
     }
 
-    /** Lets someone in for good. */
-    public void trust(UUID owner, UUID guest) throws Exception {
-        db.transaction(c -> {
-            run(c, "INSERT INTO guests (owner, guest, ends_at) VALUES (?, ?, NULL) ON DUPLICATE KEY UPDATE ends_at = NULL",
-                    owner.toString(), guest.toString());
-            return null;
-        });
-    }
-
-    /** Lets someone in for a while. Doesn't shorten what they already have. */
-    public void invite(UUID owner, UUID guest, int minutes) throws Exception {
+    /** Lets someone into an owner's home. It lasts a minute: they're already in the portal. */
+    public void givePass(UUID guest, UUID owner, boolean friend) throws Exception {
         db.transaction(c -> {
             // The database's clock, because every server has to agree on it.
-            run(c, "INSERT INTO guests (owner, guest, ends_at) VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL ? MINUTE) "
-                    + "ON DUPLICATE KEY UPDATE ends_at = IF(ends_at IS NULL, NULL, GREATEST(ends_at, VALUES(ends_at)))",
-                    owner.toString(), guest.toString(), Integer.toString(minutes));
+            run(c, "REPLACE INTO passes (guest, owner, friend, ends_at) VALUES (?, ?, ?, UTC_TIMESTAMP() + INTERVAL 1 MINUTE)",
+                    guest.toString(), owner.toString(), friend ? "1" : "0");
             return null;
         });
     }
 
-    /** Takes back trust or an invitation. False if there was none. */
-    public boolean untrust(UUID owner, UUID guest) throws Exception {
+    /** Nothing without a pass. Otherwise whether the guest comes as a friend. */
+    public Optional<Boolean> pass(UUID guest, UUID owner) throws Exception {
         return db.transaction(c -> {
-            try (PreparedStatement s = c.prepareStatement("DELETE FROM guests WHERE owner = ? AND guest = ?")) {
-                s.setString(1, owner.toString());
-                s.setString(2, guest.toString());
-                return s.executeUpdate() > 0;
-            }
-        });
-    }
-
-    /** Everyone who may enter now, with the minutes they have left, or -1 for trusted players. */
-    public Map<Player, Long> guests(UUID owner) throws Exception {
-        return db.transaction(c -> {
-            run(c, "DELETE FROM guests WHERE owner = ? AND ends_at <= UTC_TIMESTAMP()", owner.toString());
-            Map<Player, Long> guests = new LinkedHashMap<>();
-            try (PreparedStatement s = c.prepareStatement("SELECT g.guest, COALESCE(p.name, g.guest), "
-                    + "IF(g.ends_at IS NULL, -1, CEIL(TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), g.ends_at) / 60)) "
-                    + "FROM guests g LEFT JOIN players p ON p.id = g.guest WHERE g.owner = ? ORDER BY 2")) {
-                s.setString(1, owner.toString());
+            try (PreparedStatement s = c.prepareStatement(
+                    "SELECT friend FROM passes WHERE guest = ? AND owner = ? AND ends_at > UTC_TIMESTAMP()")) {
+                s.setString(1, guest.toString());
+                s.setString(2, owner.toString());
                 try (ResultSet r = s.executeQuery()) {
-                    while (r.next()) guests.put(new Player(UUID.fromString(r.getString(1)), r.getString(2)), r.getLong(3));
+                    return r.next() ? Optional.of(r.getBoolean(1)) : Optional.empty();
                 }
             }
-            return guests;
         });
     }
 
-    public boolean mayVisit(UUID owner, UUID guest) throws Exception {
-        return owner.equals(guest) || db.transaction(c -> {
-            try (PreparedStatement s = c.prepareStatement("SELECT 1 FROM guests WHERE owner = ? AND guest = ? "
-                    + "AND (ends_at IS NULL OR ends_at > UTC_TIMESTAMP())")) {
-                s.setString(1, owner.toString());
-                s.setString(2, guest.toString());
+    /** These players are online now. Every server says this every few seconds. */
+    public void online(Collection<UUID> players) throws Exception {
+        db.transaction(c -> {
+            try (PreparedStatement s = c.prepareStatement("UPDATE players SET last_seen = CURRENT_TIMESTAMP WHERE id = ?")) {
+                for (UUID id : players) {
+                    s.setString(1, id.toString());
+                    s.addBatch();
+                }
+                s.executeBatch();
+            }
+            return null;
+        });
+    }
+
+    /** True if the player was online on any server in the last so many seconds. */
+    public boolean seenWithin(UUID id, int seconds) throws Exception {
+        return db.transaction(c -> {
+            try (PreparedStatement s = c.prepareStatement(
+                    "SELECT 1 FROM players WHERE id = ? AND last_seen > CURRENT_TIMESTAMP - INTERVAL ? SECOND")) {
+                s.setString(1, id.toString());
+                s.setInt(2, seconds);
                 try (ResultSet r = s.executeQuery()) {
                     return r.next();
                 }
             }
         });
+    }
+
+    /** The latest name of a player who has joined before. */
+    public Optional<String> nameOf(UUID id) throws Exception {
+        return db.transaction(c -> first(c, "SELECT name FROM players WHERE id = ?", id.toString()));
     }
 
     public void seen(UUID id, String name) throws Exception {

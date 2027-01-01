@@ -26,15 +26,16 @@ def run():
     check(s["playing"], "joins the hub through the proxy", s)
     hub.wait_log("Alex joined the game", 10)
     # The mod must see the real ID that the proxy passes on.
-    client.send("command home")
+    hub.command("op Alex", "Made Alex a server operator")      # for the shortcuts, which save walking
+    time.sleep(1)
+    client.send("command tendrils go home")
     client.wait("no home yet", lambda s: any("don't have your own world" in c for c in s["chat"]))
     hub.command("tendrils home assign home-1 Alex", "now belongs to Alex")
-    hub.command("op Alex", "Made Alex a server operator")      # /home is for operators only
 
     def switch(times):
         slowest = 0
         for n in range(times):
-            there, command = (home, "home") if n % 2 == 0 else (hub, "hub")
+            there, command = (home, "tendrils go home") if n % 2 == 0 else (hub, "tendrils go hub")
             after, start = len(there.log()), time.time()
             client.send(f"command {command}")
             there.wait_log("Alex joined the game", 60, after)
@@ -42,6 +43,11 @@ def run():
             slowest = max(slowest, time.time() - start)
         check(True, f"{times} switches without a disconnect, the slowest took {slowest:.1f} s")
 
+    client.send("command tendrils go home")
+    home.wait_log("Alex joined the game", 60)
+    home.command("op Alex", "Made Alex a server operator")     # it only knows players who have been there
+    client.send("command tendrils go hub")
+    client.wait("the hub", lambda s: s["playing"] and s["screen"] is None and s["y"] > 0, 60)
     switch(switches // 2 * 2)          # always ends in the hub
     # Minecraft used to drop about 1 in 200 switches: see ClientProtocolMixin. This makes it every one.
     client.send("slowswitch")

@@ -7,16 +7,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Whose home a portal leads to. */
+/** Whose home a portal leads to. Portals in a home have no owner: they lead to the hub. */
 final class HomePortalEntity extends BlockEntity {
     private UUID owner;
     private String ownerName = "";
+    private UUID rift;
 
     HomePortalEntity(BlockPos pos, BlockState state) {
         super(RiftContent.PORTAL_ENTITY.get(), pos, state);
     }
 
-    /** Null if a command placed the portal. */
+    /** Null in a home, or if a command placed the portal. */
     UUID owner() {
         return owner;
     }
@@ -25,9 +26,15 @@ final class HomePortalEntity extends BlockEntity {
         return ownerName;
     }
 
-    void owner(UUID id, String name) {
+    /** Every portal that's opened gets a new one. Charms belong to it. */
+    UUID rift() {
+        return rift;
+    }
+
+    void owner(UUID id, String name, UUID rift) {
         owner = id;
         ownerName = name;
+        this.rift = rift;
         setChanged();
     }
 
@@ -37,6 +44,7 @@ final class HomePortalEntity extends BlockEntity {
         if (owner == null) return;
         tag.putUUID("owner", owner);
         tag.putString("ownerName", ownerName);
+        tag.putUUID("rift", rift);
     }
 
     @Override
@@ -44,5 +52,6 @@ final class HomePortalEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         ownerName = tag.getString("ownerName");
+        rift = tag.hasUUID("rift") ? tag.getUUID("rift") : owner;      // older portals had none
     }
 }
