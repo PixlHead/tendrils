@@ -31,7 +31,9 @@ import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** Listens on a local port for one command per line, and answers each with one line of JSON. */
-final class ClientDriver {
+public final class ClientDriver {
+    /** See mixin/SlowSwitchMixin. */
+    public static volatile boolean slowSwitch;
     private static final Deque<String> CHAT = new ArrayDeque<>();
 
     private ClientDriver() {}
@@ -100,6 +102,7 @@ final class ClientDriver {
                         new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false));
             }
             case "useitem" -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            case "slowswitch" -> slowSwitch = true;
             case "quit" -> mc.stop();
             default -> throw new IllegalArgumentException("unknown command " + words[0]);
         }

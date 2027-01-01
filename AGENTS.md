@@ -202,10 +202,10 @@ A void world with a protected spawn, first-join handling and respawns. Block eve
 out to the hub's other dimensions: portals, teleport pads, commands and items.
 
 The owner wants it barren and hard: players survive there and collect resources to open a portal
-to their own world. The world type `tendrils:hub` makes the first dimension from
-`tendrils:barrens` (terrain and biome) and leaves the other two empty, and the mod keeps players
-and items in the first one. A world's type can't change once it exists. Spawn is the nearest flat
-place to 0, 0. The hub remembers where that is.
+to their own world, under a sky that's always dark, with no bedrock. The world type `tendrils:hub`
+makes the first dimension from `tendrils:barrens` (dimension type, terrain, biome and sky)
+and leaves the other two empty, and the mod keeps players and items in the first one. A world's type
+can't change once it exists. Spawn is the nearest flat place to 0, 0. The hub remembers where that is.
 
 The biome is in no biome tags on purpose, and the ore isn't in `c:ores`: other mods use those tags
 to add their ores and structures, and to make ores out of nothing.
@@ -296,6 +296,8 @@ How `mod/.../transfer` does this:
   in `base.yml` is only used when the pack is unpacked: changing it does nothing to a server that exists.
 - `level.dat` and player files are still replaced while saving is off. `backup.sh` allows for that.
 - Docker's published ports can bypass `ufw`. Don't rely on `ufw` to hide the proxy.
+- Minecraft's client starts receiving before it can send when it changes servers, and about 1 in 200
+  switches broke on that. `ClientProtocolMixin` fixes the order, so it only works for players with the current jar.
 - Quest progress stays on each server.
 - Removing a line from `instances.conf` stops that server but keeps `data/<name>`.
 - Changing `CORES_PER_INSTANCE`, or the order of `instances.conf`, restarts servers.
