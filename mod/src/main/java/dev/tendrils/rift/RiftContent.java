@@ -23,7 +23,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The blocks and items for getting home: ore, shard, key and portal. Their names are saved into
+ * The blocks and items for getting home: ore, shard, key, charm and portal. Their names are saved into
  * worlds, so never change them.
  *
  * The ore only generates in the hub's biome. It's in none of the common ore tags on purpose:
@@ -53,6 +53,11 @@ public final class RiftContent {
     public static final DeferredItem<RiftKeyItem> RIFT_KEY = ITEMS.register("rift_key", () ->
             new RiftKeyItem(new Item.Properties().rarity(Rarity.RARE).stacksTo(1).fireResistant()));
 
+    public static final DeferredItem<RiftCharmItem> RIFT_CHARM = ITEMS.register("rift_charm", () ->
+            new RiftCharmItem(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(1).fireResistant()));
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Attuned>> ATTUNED = COMPONENTS.registerComponentType(
+            "attuned", b -> b.persistent(Attuned.CODEC).networkSynchronized(Attuned.STREAM_CODEC));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HomePortalEntity>> PORTAL_ENTITY =
             BLOCK_ENTITIES.register("home_portal", () ->
                     BlockEntityType.Builder.of(HomePortalEntity::new, HOME_PORTAL.get()).build(null));
@@ -71,7 +76,10 @@ public final class RiftContent {
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) e.accept(RIFT_ORE_ITEM);
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) e.accept(RIFT_SHARD);
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(RIFT_KEY);
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(RIFT_KEY);
+                e.accept(RIFT_CHARM);
+            }
         });
     }
 }

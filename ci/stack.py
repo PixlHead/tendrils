@@ -256,6 +256,10 @@ class Server(Process):
         """Where players arrive in the hub. It depends on the terrain."""
         return tuple(int(n) for n in self.wait_log(r"The hub's spawn is at (-?\d+) (-?\d+) (-?\d+)", 10).groups())
 
+    def way_back(self):
+        """Where the portal stands in a home that leads back to the hub."""
+        return tuple(int(n) for n in self.wait_log(r"The way back to the hub is at (-?\d+) (-?\d+) (-?\d+)", 10).groups())
+
     def report(self):
         """What the driver's test link has counted on this server."""
         found = self.command("citest report", r"CITEST report (\{.*\})")

@@ -50,19 +50,8 @@ To become an operator, do this while you're online on that server:
 
     docker compose exec hub rcon-cli op YourName
 
-| Command | What it does |
-|---|---|
-| `/hub` | Go back to the hub, for free |
-| `/visit <player>` | Visit someone who invited or trusts you, once they have opened their portal |
-| `/home invite <player>` | Let someone in for an hour |
-| `/home trust <player>` | Let someone in at any time, also when you're away |
-| `/home untrust <player>` | Take that back. If they're visiting, they go to the hub |
-| `/home guests` | See who can come in |
-| `/home spot` | Visitors arrive where you're standing |
-| `/home power` | See how much power is waiting, on its way, or in the hub |
-
-Guests can build and open chests like you can, so only let in people you trust.
-`/home` alone also takes you home, but only if you're an operator. Inventories are **not** shared yet.
+Players need no commands: everything works with portals and items. Inventories are **not** shared yet.
+Operators can skip the walk with `/tendrils go home` and `/tendrils go hub`.
 
 ## Power from home
 
@@ -75,12 +64,13 @@ Power on **channel 1** of Powah's ender network at home goes to channel 1 in the
 
 It goes one way, up to 20 million FE per second (1 million per tick), and the hub keeps running
 on its buffer when your home is offline. Use another channel for power you want to keep at home.
-`/home power` shows what's happening. The limits are in `config/tendrils-common.toml`.
+Click your portal with an empty hand to see what's happening. The limits are in `config/tendrils-common.toml`.
 
 ## The hub
 
-The hub is a barren world: end stone, dead trees, no animals, no villages, no rain, and monsters
-at night. To get to your own world:
+The hub is a barren world under a black sky: end stone, dead trees, no animals, no villages, no
+rain, and monsters at night. There's no bedrock: dig through the bottom and you fall out, and
+wake up at spawn with all your items. To get to your own world:
 
 1. Survive. Wood comes from the dead trees and food from chorus fruit. The only water is ice, in
    pockets in the stone below. Iron, coal, gold, diamonds and redstone are where you'd expect them.
@@ -89,9 +79,39 @@ at night. To get to your own world:
 3. Craft a **Rift Key** from 4 Rift Shards, 2 diamonds, 2 gold ingots and an ender pearl.
 4. Use the key on the ground, at least 17 blocks from spawn. It turns into a portal to your world.
 
-Only you can break your portal: hold the attack button for 3 seconds. You get the key back
-to open a portal somewhere else, but from then on it only works for you. Friends you invited or
-trust can use yours. Coming back with `/hub`, you stand where you left.
+Only you can break your portal, and nobody can open one on land that someone else has claimed.
+Another portal in your world leads back. You have one of each:
+
+- **Move the portal in the hub:** hold the attack button on it for 3 seconds. You get the key back to open a
+  portal somewhere else, but from then on it only works for you. If you can't reach your portal, use
+  another Rift Key: the old portal closes, and you get its key back.
+- **Move the portal at home:** use a Rift Key at home, in the Overworld. That uses up the key. Visitors arrive here too.
+
+## Friends
+
+Craft a **Rift Charm** from a Rift Shard, a gold ingot and 3 string, and use it on your portal in the
+hub. Whoever carries it can go through at any time, also when you're away. It asks for no name, so it
+can be lent, lost or stolen. To make all your charms useless, open a new portal.
+
+Friends can build and open chests like you can, except where you've claimed land and they aren't in your team.
+
+## Raids
+
+Raids are **off** until you turn them on. Then anyone who reaches a player's portal can go through it
+while that player is online, and only walls and claims stop them. Claim the land around your portal
+in the hub, and build walls around it, with no gaps.
+
+- The owner gets a message when a raider comes in.
+- Raiders arrive at the portal at home. Going back through it is the only way out, unless they die or quit.
+- They can't use commands there, except to talk, and can't claim land.
+- They can break, take and fight for everything that isn't claimed.
+- A raid can't start while the owner is offline. If the owner leaves during one, it ends after 5 minutes.
+
+Don't turn raids on before inventories are shared: raiders would arrive without their gear, and
+couldn't take anything home. And back up first. To turn them on, set `raids = true` in
+`data/hub/config/tendrils-common.toml`. It works within seconds, without a restart.
+
+## Spawn
 
 Everything within 16 blocks of spawn is protected, and everyone can build further out. To decorate spawn, be an operator in creative
 mode. To change the size, edit `config/tendrils-common.toml` in the hub's data.

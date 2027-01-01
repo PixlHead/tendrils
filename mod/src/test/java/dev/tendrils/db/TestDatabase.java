@@ -15,7 +15,7 @@ public final class TestDatabase {
     public static void clear(Database db) throws Exception {
         db.transaction(c -> {
             try (var s = c.createStatement()) {
-                for (String table : new String[] {"transfers", "servers", "frozen_links", "homes", "guests", "players"}) {
+                for (String table : new String[] {"transfers", "servers", "frozen_links", "homes", "passes", "players"}) {
                     s.execute("DELETE FROM " + table);
                 }
             }

@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 
 /**
  * Removes Velocity's /server command, which lets anyone try to enter any home. Players use
- * /home, /visit and /hub instead, which ask first. ci/unit.py builds this.
+ * portals instead, which ask first. ci/unit.py builds this.
  */
 public final class TendrilsProxy {
     private final ProxyServer proxy;

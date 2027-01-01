@@ -57,7 +57,7 @@ public final class PowerLink {
         });
     }
 
-    /** For /home power. */
+    /** For a click on a portal. */
     public static List<String> describe(UUID player) {
         TendrilsServer server = TendrilsServer.get();
         if (flow == null) return List.of("There's no power link: Powah isn't installed.");

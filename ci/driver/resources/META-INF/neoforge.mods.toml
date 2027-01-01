@@ -6,3 +6,5 @@ modId = "tendrils_ci"
 version = "1"
 displayName = "Tendrils test driver"
 description = "For ci/ only. Never put this on a real server or client."
+[[mixins]]
+config = "tendrils_ci.mixins.json"
