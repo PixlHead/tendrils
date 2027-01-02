@@ -188,7 +188,11 @@ public final class TendrilsServer {
     private void joined(ServerPlayer player) {
         UUID id = player.getUUID();
         String name = player.getGameProfile().getName();
-        db(() -> { homes.seen(id, name); return null; }, (x, e) -> {
+        db(() -> {
+            homes.seen(id, name);
+            if (settings.isHub()) homes.visitOver(id);      // whoever is here has left the home they were in
+            return null;
+        }, (x, e) -> {
             if (e != null) Tendrils.LOGGER.warn("Could not record that {} joined: {}", name, e.toString());
         });
         if (transfers == null || !minecraft.getPlayerList().isOp(player.getGameProfile())) return;

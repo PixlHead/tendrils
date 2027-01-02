@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class HomeStoreTest {
-    private static final UUID ALEX = new UUID(1, 1), STEVE = new UUID(2, 2);
+    private static final UUID ALEX = new UUID(1, 1), STEVE = new UUID(2, 2), RIFT = new UUID(3, 3), OTHER = new UUID(4, 4);
     private Database db;
     private HomeStore homes;
 
@@ -59,16 +59,93 @@ class HomeStoreTest {
     @Test
     void passes() throws Exception {
         assertEquals(Optional.empty(), homes.pass(STEVE, ALEX));
-        homes.givePass(STEVE, ALEX, false);
+        homes.givePass(STEVE, ALEX, false, RIFT);
         assertEquals(Optional.of(false), homes.pass(STEVE, ALEX));
         assertEquals(Optional.empty(), homes.pass(ALEX, STEVE), "a pass only works one way");
-        homes.givePass(STEVE, ALEX, true);
+        homes.givePass(STEVE, ALEX, true, RIFT);
         assertEquals(Optional.of(true), homes.pass(STEVE, ALEX), "the newest pass counts");
-        homes.givePass(STEVE, STEVE, false);
+        homes.givePass(STEVE, STEVE, false, RIFT);
         assertEquals(Optional.empty(), homes.pass(STEVE, ALEX), "only the last portal counts");
 
         update("UPDATE passes SET ends_at = UTC_TIMESTAMP() - INTERVAL 1 SECOND");
         assertEquals(Optional.empty(), homes.pass(STEVE, STEVE), "passes end");
+    }
+
+    private boolean charmWorks() throws Exception {
+        HomeStore.Visit visit = homes.visit(STEVE, "home-1").orElseThrow();
+        assertTrue(visit.friend());
+        return visit.charmWorks();
+    }
+
+    @Test
+    void remembersVisits() throws Exception {
+        assertEquals(Optional.empty(), homes.visit(STEVE, "home-1"));
+        homes.givePass(STEVE, ALEX, false, RIFT);
+        assertEquals(Optional.empty(), homes.visit(STEVE, "home-1"), "a pass alone is no visit");
+        homes.visiting(STEVE, "home-1", ALEX, false);
+        assertFalse(homes.visit(STEVE, "home-1").orElseThrow().friend());
+        assertEquals(ALEX, homes.visit(STEVE, "home-1").orElseThrow().owner());
+        assertEquals(Optional.empty(), homes.visit(STEVE, "home-2"), "only where they were");
+        assertEquals(Optional.empty(), homes.visit(ALEX, "home-1"), "only for them");
+
+        homes.givePass(STEVE, ALEX, true, RIFT);
+        assertEquals(Optional.empty(), homes.visit(STEVE, "home-1"), "whoever steps into a portal again starts there");
+        homes.visiting(STEVE, "home-1", ALEX, true);
+        assertTrue(charmWorks());
+        homes.visitOver(STEVE);
+        assertEquals(Optional.empty(), homes.visit(STEVE, "home-1"));
+        assertEquals(Optional.empty(), homes.pass(STEVE, ALEX), "the pass can't bring them back either");
+    }
+
+    @Test
+    void charmsOnlyWorkForThePortalThatIsThere() throws Exception {
+        homes.givePass(STEVE, ALEX, true, RIFT);
+        homes.visiting(STEVE, "home-1", ALEX, true);
+        homes.closed(ALEX, OTHER);
+        assertTrue(charmWorks(), "another portal was broken");
+        homes.closed(ALEX, RIFT);
+        assertFalse(charmWorks(), "the portal is gone");
+        homes.opened(ALEX, OTHER);
+        assertFalse(charmWorks(), "there's a new one");
+        homes.portals(Map.of(ALEX, RIFT, STEVE, OTHER));
+        assertTrue(charmWorks(), "the hub's world went back to before that");
+        homes.portals(Map.of());
+        assertFalse(charmWorks());
+        homes.visiting(STEVE, "home-1", ALEX, true);
+        assertFalse(charmWorks(), "it was broken while they were on their way");
+    }
+
+    private boolean ended(UUID guest) throws Exception {
+        return homes.visit(guest, "home-1").orElseThrow().ended();
+    }
+
+    @Test
+    void aRaidEndsForGoodWhenTheOwnerIsGone() throws Exception {
+        homes.seen(ALEX, "Alex");
+        homes.visiting(STEVE, "home-1", ALEX, false);
+        homes.visiting(OTHER, "home-1", ALEX, true);
+        homes.endRaids("home-1", 300);
+        assertFalse(ended(STEVE), "the owner is online");
+        update("UPDATE players SET last_seen = CURRENT_TIMESTAMP - INTERVAL 301 SECOND");
+        homes.endRaids("home-2", 300);
+        assertFalse(ended(STEVE), "that's another home");
+        homes.endRaids("home-1", 300);
+        assertTrue(ended(STEVE));
+        assertFalse(ended(OTHER), "a friend can stay");
+        homes.online(List.of(ALEX));
+        homes.endRaids("home-1", 300);
+        assertTrue(ended(STEVE), "also when the owner is back");
+        homes.visiting(STEVE, "home-1", ALEX, false);
+        assertFalse(ended(STEVE), "a new raid");
+    }
+
+    @Test
+    void homesKnowWhetherRaidsAreOn() throws Exception {
+        assertFalse(homes.raidsOn(), "the hub hasn't said anything yet");
+        homes.raids(true);
+        assertTrue(homes.raidsOn());
+        homes.raids(false);
+        assertFalse(homes.raidsOn());
     }
 
     @Test

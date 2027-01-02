@@ -39,8 +39,12 @@ Every player needs two things, or the server refuses them and says why:
   Give everyone the new file whenever it changes. Its version changes too, so old copies are refused.
 
 Add this machine's IP address in
-Multiplayer. You arrive in the hub, a barren world that everyone shares. Your own world is on the
-other side of a portal that you have to earn: see "The hub" below.
+Multiplayer. The first time, you arrive in the hub, a barren world that everyone shares. Your own world is on the
+other side of a portal that you have to earn: see "The hub" below. After that, you're always back where you logged out.
+If your home isn't running then, you're in the hub, with all your items.
+
+It works like one server: the chat and the player list (Tab) are for everyone, whatever world they're in.
+Only `/msg`, deaths and advancements stay within a world.
 
 Give each player their home once. They must have joined the hub before:
 
@@ -94,6 +98,8 @@ Craft a **Rift Charm** from a Rift Shard, a gold ingot and 3 string, and use it 
 hub. Whoever carries it can go through at any time, also when you're away. It asks for no name, so it
 can be lent, lost or stolen. To make all your charms useless, open a new portal.
 
+Friends who log out in your world are back there when they join, until you open a new portal or break the old one.
+
 Friends can build and open chests like you can, except where you've claimed land and they aren't in your team.
 
 ## Raids
@@ -104,7 +110,8 @@ in the hub, and build walls around it, with no gaps.
 
 - The owner gets a message when a raider comes in.
 - Raiders arrive at the portal at home. Going back through it is the only way out, unless they die or
-  quit. Whoever quits keeps what they carry, like on any server, and joins again in the hub.
+  the raid ends. Whoever logs out keeps what they carry, like on any server. They're back in the raid when they join again,
+  or in the hub if it's over by then.
 - They can't use commands there, except to talk, and can't claim land.
 - They can break, take and fight for everything that isn't claimed.
 - A raid can't start while the owner is offline. If the owner leaves during one, it ends after 5 minutes.
@@ -125,6 +132,7 @@ mode. To change the size, edit `config/tendrils-common.toml` in the hub's data.
 | Kicked with a mod or channel mismatch | A mod was added, removed or changed on the client |
 | "Your items are still in home-1" | That server crashed or is still saving. Once it runs again, they can join |
 | The same, and that server is gone for good | `docker compose exec hub rcon-cli tendrils unlock TheirName`. It explains what they get |
+| "You're in the shared world now" when you join | You can't be where you logged out. The message says why. Your items are with you |
 | "This world is being backed up" | Wait until `./backup.sh` is done. Nobody can travel until then |
 | A link is frozen | See "Frozen links" below |
 | `Unable to verify player details` | Run `./deploy.sh`, then `docker compose restart` |

@@ -1,5 +1,9 @@
 package dev.tendrils.ci;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.lang.reflect.Constructor;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +37,20 @@ public final class Driver {
         @Override
         public Type<Claim> type() {
             return TYPE;
+        }
+    }
+
+    /** What only the proxy may send to a server, with any words in it. */
+    static CustomPacketPayload fakeProxy(String... words) {
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(bytes);
+            for (String word : words) out.writeUTF(word);
+            Constructor<?> message = Class.forName("dev.tendrils.travel.ProxyLink$Message").getDeclaredConstructor(byte[].class);
+            message.setAccessible(true);
+            return (CustomPacketPayload) message.newInstance((Object) bytes.toByteArray());
+        } catch (IOException | ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 

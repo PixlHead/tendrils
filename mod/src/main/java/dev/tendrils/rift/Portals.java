@@ -2,12 +2,15 @@ package dev.tendrils.rift;
 
 import dev.tendrils.Config;
 import dev.tendrils.Settings;
+import dev.tendrils.Tendrils;
+import dev.tendrils.homes.HomeStore;
 import dev.tendrils.hub.HubWorld;
 import dev.tendrils.hub.SpawnProtection;
 import dev.tendrils.power.PowerLink;
 import dev.tendrils.server.TendrilsServer;
 import dev.tendrils.travel.HomeWorld;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -45,6 +48,9 @@ public final class Portals {
     /** Who is standing in a portal. It takes them along once, when they step in. */
     private static final Set<UUID> inside = new HashSet<>();
 
+    /** What the database says about raids. Null if we don't know. */
+    private static Boolean toldRaids;
+
     private Portals() {}
 
     public static void register(IEventBus bus) {
@@ -59,10 +65,49 @@ public final class Portals {
         });
         bus.addListener((ServerStartedEvent e) -> {
             if (HomeWorld.active()) WayBack.ensure(e.getServer().overworld());
+            if (!HubWorld.active()) return;
+            Map<UUID, UUID> rifts = PortalBook.of(e.getServer().overworld()).riftsByOwner();
+            tell(homes -> homes.portals(rifts));
+            toldRaids = null;
         });
         bus.addListener((ServerTickEvent.Post e) -> {
-            if (TendrilsServer.get() != null) e.getServer().getPlayerList().getPlayers().forEach(Portals::look);
+            if (TendrilsServer.get() == null) return;
+            e.getServer().getPlayerList().getPlayers().forEach(Portals::look);
+            if (HubWorld.active() && e.getServer().getTickCount() % 20 == 0) tellRaids();
         });
+    }
+
+    // ---- what homes have to know ----
+
+    private interface News {
+        void tell(HomeStore homes) throws Exception;
+    }
+
+    private static void tell(News news) {
+        TendrilsServer server = TendrilsServer.get();
+        server.db(() -> { news.tell(server.homes()); return null; }, (x, error) -> {
+            // Nobody is let in by mistake for long: the next trip through a portal corrects it.
+            if (error != null) Tendrils.LOGGER.warn("Can't tell the homes about the portals: {}", error.toString());
+        });
+    }
+
+    /** Only the hub's setting counts, and homes ask for it when a raider comes back. */
+    private static void tellRaids() {
+        boolean on = Config.RAIDS.get();
+        if (toldRaids != null && toldRaids == on) return;
+        toldRaids = on;
+        TendrilsServer server = TendrilsServer.get();
+        server.db(() -> { server.homes().raids(on); return null; }, (x, error) -> {
+            if (error != null) toldRaids = null;       // try again
+        });
+    }
+
+    /** Someone broke it. Its charms are useless now. */
+    static void closed(ServerLevel level, HomePortalEntity portal) {
+        if (!HubWorld.isHubWorld(level)) return;
+        UUID owner = portal.owner(), rift = portal.rift();
+        PortalBook.of(level).remove(owner, rift);
+        tell(homes -> homes.closed(owner, rift));
     }
 
     // ---- opening ----
@@ -108,6 +153,7 @@ public final class Portals {
             place(level, pos, axis);
             if (level.getBlockEntity(pos) instanceof HomePortalEntity e) e.owner(id, player.getGameProfile().getName(), rift);
             book.put(id, new PortalBook.Place(pos, rift));
+            tell(homes -> homes.opened(id, rift));
             opened(player, key, pos);
             // Breaking the old one first would have given its key back too.
             if (closed && !player.isCreative()) returnKey(player, pos, new KeyOwner(id, player.getGameProfile().getName()));
@@ -252,7 +298,7 @@ public final class Portals {
         server.db(() -> {
             Optional<String> home = server.homes().homeOf(owner);
             boolean allowed = own || charm || raids && server.homes().seenWithin(owner, ONLINE_SECONDS);
-            if (home.isPresent() && allowed && !own) server.homes().givePass(id, owner, charm);
+            if (home.isPresent() && allowed && !own) server.homes().givePass(id, owner, charm, rift);
             return new Trip(home, allowed);
         }, (trip, error) -> {
             if (player.hasDisconnected()) return;

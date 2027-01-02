@@ -96,6 +96,8 @@ public final class ClientDriver {
                         new ServerData("ci", rest, ServerData.Type.OTHER), false, null);
             }
             case "leave" -> leave(mc);
+            case "say" -> mc.player.connection.sendChat(rest);
+            case "fakeproxy" -> PacketDistributor.sendToServer(Driver.fakeProxy(rest.split("\\|", -1)));
             case "command" -> mc.player.connection.sendCommand(rest);
             case "respawn" -> {
                 mc.player.respawn();
@@ -165,6 +167,9 @@ public final class ClientDriver {
                 items.addProperty(id, stack.getCount() + (items.has(id) ? items.get(id).getAsInt() : 0));
             }
             o.add("items", items);
+            JsonArray tab = new JsonArray();
+            mc.player.connection.getListedOnlinePlayers().stream().map(p -> p.getProfile().getName()).sorted().forEach(tab::add);
+            o.add("tab", tab);
         }
         JsonArray chat = new JsonArray();
         synchronized (CHAT) {

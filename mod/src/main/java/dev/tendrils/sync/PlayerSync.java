@@ -54,7 +54,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 public final class PlayerSync {
     private static final int RETRY_TICKS = 100;
     private static final int TRIP_TICKS = 400;            // how long the next server may take to let someone in
-    private static final int LOGIN_TICKS = 400;           // the server gives up after 600, and the player's game after 30 s without news
+    public static final int LOGIN_TICKS = 400;          // the server gives up after 600, and the player's game after 30 s without news
     private static final int ALIVE_TICKS = 100;
     private static final int ALIVE_SECONDS = 20;
     private static final int CONFIRM_TICKS = 1200;
@@ -330,9 +330,11 @@ public final class PlayerSync {
         private final UUID id = UUID.randomUUID();
         private boolean asking, open;
         private String refusal, heldBy;
-        private int ticks;
+        private int ticks, looks;
 
-        public Arrival(PlayerSync sync, Connection connection, GameProfile who) {
+        /** @param ticks how long they've been waiting already */
+        public Arrival(PlayerSync sync, Connection connection, GameProfile who, int ticks) {
+            this.ticks = ticks;
             this.sync = sync;
             this.connection = connection;
             this.who = who;
@@ -359,7 +361,7 @@ public final class PlayerSync {
             Tendrils.LOGGER.info("Refused {}: {}", a.who.getName(), a.refusal);
             return;
         }
-        if (!recovered || a.ticks % 5 != 1) return;
+        if (!recovered || a.looks++ % 5 != 0) return;
         Stay before = stays.get(a.who.getId());
         if (before != null) {
             if (before.state == State.HERE) {

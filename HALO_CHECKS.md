@@ -74,11 +74,11 @@ in ATM10 8.8. Do these before anyone has real progress (gate G6).
 - [ ] **What stays behind.** Put something in a Mekanism personal chest, pick it up and go through a portal.
       Pass: a message says that it can't leave. Go through again. Pass: it's gone, and back in your inventory when you return.
 - [ ] **Log out at home.** Take something from a chest at home, and log out there. Join again.
-      Pass: you're in the hub with it. Go home. Pass: it isn't in the chest as well.
+      Pass: you're at home with it, and it isn't in the chest as well.
 - [ ] **A crash.** At home, take something from a chest and go to the hub. Right then, run `docker compose kill home-1`, and
       `docker compose start home-1`. Go home. Pass: you have it, and it isn't in the chest as well.
 - [ ] **Crash while you're home.** Run `docker compose kill home-1` while you're in it, and join again at once.
-      Pass: a message says your items are still in `home-1`. Start it, and join. Pass: you're in the hub with your items.
+      Pass: a message says your items are still in `home-1`. Start it, and join. Pass: you're at home with your items.
 
 ## WP4 Hub world
 
@@ -149,6 +149,28 @@ clients and the real proxy, but offline accounts and no ATM10.
 - [ ] **A home that stops.** While you're home, run `docker compose stop home-1`.
       Pass: you land in the hub, or can join it again within a minute. The portal then gives a message. Start it again with
       `docker compose start home-1`.
+
+## WP11 One server feel
+
+Passed in the cloud, needs a real check with two accounts. The cloud used real clients and the real proxy, but no ATM10.
+
+- [ ] **Back where you were.** Log out somewhere at home, far from the portal. Join again. Then do the same in the Nether, and in the hub.
+      Pass: you're in the same world and the same spot each time.
+- [ ] **Home isn't running.** Log out at home, run `docker compose stop home-1`, and join.
+      Pass: you're in the hub with your items, and a message says why. Run `docker compose start home-1`, and join while it's still starting.
+      Pass: you're in the hub within a few seconds.
+- [ ] **A friend.** With a charm, go into the first account's home with the second one, log out there and join again.
+      Pass: same spot. Log out again, open a new portal with the first account, and join.
+      Pass: you're in the hub, and it says that your charm doesn't work any more.
+- [ ] **A raider.** Turn raids on, go in without a charm, take something, log out and join again.
+      Pass: same spot, with what you took. Log out there, log out with the owner too, and wait 6 minutes. Join with the raider.
+      Pass: you're in the hub, still with what you took. Have the owner join first and try once more. Pass: still the hub.
+- [ ] **One chat.** Write something with one account at home and the other in the hub, in both directions. Also link an item in chat.
+      Pass: both see everything once, with the right name, and the item shows its details in the other world.
+- [ ] **One player list.** Hold Tab while the other account travels.
+      Pass: everyone is on it in both worlds. A name may be gone for half a second.
+- [ ] **Joining and leaving.** Travel a few times, and watch the chat with the other account. Then log out and join.
+      Pass: nothing while you travel, and one message each when you leave and join.
 
 ## WP6 Power link
 

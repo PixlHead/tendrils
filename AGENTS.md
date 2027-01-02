@@ -53,7 +53,7 @@ These can't be traded away. If a task conflicts with one, stop and ask.
 | `tests/` | Unit tests for the planner, the checks and the scripts, and whether the jar is up to date |
 | `HALO_CHECKS.md` | Everything the owner still has to test on the Halo |
 
-WP2, WP3, WP4, WP5 and WP6 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
+WP2, WP3, WP4, WP5, WP6 and WP11 passed in the cloud, and wait for the owner's checks in `HALO_CHECKS.md`.
 Nothing has run on real ATM10 yet.
 
 The scripts were tested with simulated CPUs and a simulated Docker.
@@ -140,6 +140,7 @@ The owner runs `./try.sh dev`. It fetches the branch, shows what changed, runs
 | 1 | WP4 Hub world | WP3 | `mod/` hub package | Try to escape the hub |
 | 1 | WP5 Home and visiting | WP3 | `mod/` travel package, `proxy/` | Two accounts |
 | 1 | WP6 Power link | WP3 | `mod/` power package | Real Powah setup |
+| 2 | WP11 One server feel | WP2, WP5 | `mod/` travel package, `proxy/plugin/` | Two accounts |
 | 2 | WP7 Item and fluid buffer | WP2, WP6 | `mod/` storage package | Real AE2 setup |
 | 3 | WP8 Remote terminal, then crafting | WP7 | `mod/` terminal package | Real AE2 setup |
 | 3 | WP10 Rift Link | WP8 | `mod/` rift and terminal packages | Two accounts, a raid |
@@ -244,8 +245,8 @@ they keep what they carry. Don't add penalties that a normal server doesn't have
 - A Rift Charm belongs to one portal, and lets whoever carries it through at any time.
 - Without a charm it's a raid. That needs `home.raids` in the hub's config, which is off by default
   until WP2 is checked and nightly backups (WP1) work, and the owner must be online. Servers report who is online every 10 seconds.
-- The hub writes a pass to the database as someone steps in. The home lets nobody else in, so a proxy
-  mistake doesn't let strangers in. Disable the proxy's `/server` command for players.
+- The hub writes a pass to the database as someone steps in. Apart from visitors who logged out there (see WP11), the home
+  lets nobody else in, so a proxy mistake doesn't let strangers in. Disable the proxy's `/server` command for players.
 - Raiders can't use commands at home, or send anything to FTB Chunks: they could claim the owner's land.
 - `/tendrils go home` and `/tendrils go hub` are shortcuts for operators.
 
@@ -295,6 +296,36 @@ are much more dangerous. Normal wireless gear can't do that, because it only wor
 - It works for whoever holds it, like a charm: lose it in a raid, and the defender can use your storage until you shut it off at home.
 - The recipe takes Rift Shards and expensive AE2 and Powah parts.
 - Before raids are turned on: a raider's ordinary AE2 terminal must not open the victim's network. See "Known traps".
+
+### WP11 One server feel
+The owner wants it to feel like everyone is on the same server as much as possible. Four things do that:
+
+- **Rejoin where you logged out.** The proxy plugin remembers each player's last server in a file (`data/proxy/plugins/tendrils-proxy/`) and
+  sends them there first. Each world already keeps their position. The proxy only suggests: the home decides, as always.
+  If it refuses or isn't running, they join the hub, and are told why.
+- **One chat.** `ServerChat` sends what a player says to the other servers, through the proxy's own `Forward` message. It looks
+  at the very end, so a mute or a linked item from another mod works everywhere. The console's `say` stays on its server.
+- **One player list.** The plugin adds whoever is missing to everyone's list, twice a second. Servers take players out of the list when
+  they travel, and nothing tells the plugin about that.
+- **Joining and leaving.** Servers only write it to their log now. The plugin tells players, when someone really joins or leaves.
+
+Who may rejoin in someone else's home:
+- A raider, while the raid goes on: raids are on, and the owner was never away for longer than `home.raidMinutesAfterOwnerLeft`
+  since. Otherwise they join in the hub, and keep everything. The table `visits` has who was where, and `hub_settings` tells homes whether raids are on.
+- A friend, as long as the portal that their charm belongs to is still there, also when the owner is away. They don't need to have the
+  charm any more, like a friend who never logged out. So opening a new portal, or breaking the old one, keeps them out too. The
+  table `portals` has the current ones.
+- A visit ends when they arrive in the hub, step into a portal again, or are thrown out. After that it's the portal or nothing.
+
+Rules for the plugin:
+- It never listens to what a player's game sends. The proxy throws away what players send on the channel between servers.
+- Whoever was refused before their game started to load the home can go on to the hub. Later it's too late: see WP5.
+- A player's game gives up after 30 seconds without news, and every server may take 20 to refuse. So whoever waited for more than 8 isn't sent on.
+- A server that's still starting takes connections, but doesn't do anything with them. So the plugin asks for its status first.
+
+Not done: `/msg`, deaths and advancements stay within one world, and whoever travels misses the chat of those seconds.
+
+Done when two real accounts have tried all of it.
 
 ### WP9 Sleeping homes
 Stop homes that have been empty for a while, and start them on demand. Keep a home

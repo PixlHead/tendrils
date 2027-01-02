@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -98,6 +99,7 @@ final class HomePortalBlock extends BaseEntityBlock {
                                        boolean willHarvest, FluidState fluid) {
         HomePortalEntity portal = portal(level, pos, state);      // it's gone afterwards
         boolean broken = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (broken && portal != null && portal.owner() != null && level instanceof ServerLevel l) Portals.closed(l, portal);
         if (broken && portal != null && portal.owner() != null && player instanceof ServerPlayer p && !p.isCreative()) {
             Portals.returnKey(p, pos, new KeyOwner(portal.owner(), portal.ownerName()));
         }

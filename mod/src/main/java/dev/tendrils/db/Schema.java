@@ -26,6 +26,28 @@ final class Schema {
             friend BOOLEAN NOT NULL,
             ends_at DATETIME NOT NULL
         )""",
+        // The portal to each home that stands in the hub now. Charms for an older one are useless.
+        """
+        CREATE TABLE IF NOT EXISTS portals (
+            owner CHAR(36) PRIMARY KEY,
+            rift CHAR(36) NOT NULL
+        )""",
+        // Who is in someone else's home, or was when they logged out, and the portal they came through.
+        """
+        CREATE TABLE IF NOT EXISTS visits (
+            guest CHAR(36) PRIMARY KEY,
+            server VARCHAR(64) NOT NULL,
+            owner CHAR(36) NOT NULL,
+            friend BOOLEAN NOT NULL,
+            rift CHAR(36) NULL,
+            ended BOOLEAN NOT NULL DEFAULT FALSE
+        )""",
+        // What the hub's config says, for the homes.
+        """
+        CREATE TABLE IF NOT EXISTS hub_settings (
+            name VARCHAR(64) PRIMARY KEY,
+            value VARCHAR(255) NOT NULL
+        )""",
         """
         CREATE TABLE IF NOT EXISTS players (
             id CHAR(36) PRIMARY KEY,

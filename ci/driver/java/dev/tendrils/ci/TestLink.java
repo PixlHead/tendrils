@@ -65,6 +65,15 @@ final class TestLink {
                     System.out.println("CITEST making " + perSecond);
                     return 1;
                 })))
+                // Like a server that's far too busy: it still takes connections, but does nothing with them.
+                .then(Commands.literal("hang").then(Commands.argument("seconds", LongArgumentType.longArg(0)).executes(c -> {
+                    try {
+                        Thread.sleep(1000 * LongArgumentType.getLong(c, "seconds"));
+                    } catch (InterruptedException stopped) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return 1;
+                })))
                 // What a mistake in the hub or the proxy would do: send someone without asking.
                 .then(Commands.literal("connect").then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.argument("server", StringArgumentType.word()).executes(c -> {

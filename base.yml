@@ -85,5 +85,5 @@ services:
     volumes:
       - ./proxy/velocity.toml:/config/velocity.toml:ro
       - ./proxy/forwarding.secret:/config/forwarding.secret:ro
-      - ./proxy/plugins:/plugins:ro     # removes /server, see proxy/plugin
+      - ./proxy/plugins:/plugins:ro     # the Tendrils plugin, see proxy/plugin
       - ./data/proxy:/server

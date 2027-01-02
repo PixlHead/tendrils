@@ -8,7 +8,7 @@ crash:    a server is killed around a switch. All diamonds, in chests and on the
 database: the database goes away at the worst moments, and a server stops normally with someone on it.
 """
 import json, random, sys, threading, time
-import downloads
+import downloads, plugin
 from stack import Checks, Client, Database, DRIVER, DB_PORT, Failure, JAR, Proxy, Server, wait_for
 
 what = sys.argv[1] if len(sys.argv) > 1 else "switch"
@@ -38,7 +38,7 @@ def run():
         settings(s)
         s.start(wait=False)
     hub.wait_started(), home.wait_started()
-    proxy = Proxy([hub, home]); things.append(proxy); proxy.start()
+    proxy = Proxy([hub, home], plugins=[plugin.OUTPUT]); things.append(proxy); proxy.start()
     alex = Client("Alex", mods=both); things.append(alex); alex.start()
     check(alex.connect(proxy.port)["playing"], "joins the hub")
     hub.wait_log("Alex joined the game", 10)

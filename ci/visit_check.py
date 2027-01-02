@@ -78,7 +78,7 @@ def run():
     steve.chat.clear()
     before = len(home1.log())
     hub.command("citest connect Steve home-1")
-    told(steve, "The only way into this world is its portal")
+    told(steve, "The only way into that world is its portal")
     time.sleep(2)
     check(steve.send("state")["playing"] and "Steve joined" not in home1.log()[before:],
           "if the hub sends a stranger anyway, the home refuses, and they stay in the hub")
@@ -149,10 +149,12 @@ def run():
     turned_away(steve, "It only opens while they're online", "nobody can start a raid while the owner is away")
 
     # ---- a home that goes down ----
+    before = len(home1.log())
     alex.connect(proxy.port)
-    time.sleep(1)
-    hub.command("give Alex diamond 7", "Gave")
-    go(alex, home1, hub, *portal)
+    arrives(alex, home1, before)
+    check(True, "the owner logged out at home, and is back there")
+    home1.command("give Alex diamond 7", "Gave")
+    home1.command("save-all flush", "Saved the game", 30)
     home1.kill()
     s = alex.wait("being refused", lambda s: "disconnected" in s, 60)
     check("still in home-1" in s["disconnected"], "when a home crashes, whoever was in it has to wait, because it has their items", s["disconnected"])
@@ -163,8 +165,8 @@ def run():
     home1.start()
     time.sleep(2)
     check(alex.connect(proxy.port)["playing"], "once it runs again, they can join")
-    time.sleep(1)
-    check(hub.test("items entity Alex container.* diamond[count=7]"), "with their items")
+    home1.wait_log("Alex joined the game", 20)
+    check(home1.test("items entity Alex container.* diamond[count=7]"), "and are back there with their items")
     print("     " + repr(s["chat"]))
     check.finish()
 

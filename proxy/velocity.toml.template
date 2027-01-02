@@ -21,7 +21,8 @@ modinfo = true
 # The mod uses the names on the left. Players can't: the Tendrils plugin removes /server.
 [servers]
 @SERVERS@
-# Where new connections go, and where players land if a server stops.
+# Where new players start, and where everyone lands if their server stops. The Tendrils plugin
+# sends whoever has been here before back to where they logged out.
 try = ["hub"]
 
 [forced-hosts]

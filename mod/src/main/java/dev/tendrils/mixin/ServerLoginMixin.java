@@ -51,7 +51,8 @@ abstract class ServerLoginMixin {
                 }
             }
         }
-        if (tendrils$arrival == null) tendrils$arrival = new PlayerSync.Arrival(TendrilsServer.get().sync(), connection, profile);
+        if (tendrils$arrival == null) tendrils$arrival = new PlayerSync.Arrival(TendrilsServer.get().sync(), connection, profile,
+                tendrils$door == null ? 0 : tendrils$door.ticks());
         if (tendrils$arrival.look()) return;
         if (tendrils$arrival.refusal() != null) disconnect(Component.literal(tendrils$arrival.refusal()));
         ci.cancel();

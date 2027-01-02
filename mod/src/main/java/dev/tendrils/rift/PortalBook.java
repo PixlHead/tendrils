@@ -39,6 +39,19 @@ final class PortalBook extends SavedData {
         if (!place.equals(places.put(owner, place))) setDirty();
     }
 
+    void remove(UUID owner, UUID rift) {
+        if (places.containsKey(owner) && places.get(owner).rift().equals(rift)) {
+            places.remove(owner);
+            setDirty();
+        }
+    }
+
+    Map<UUID, UUID> riftsByOwner() {
+        Map<UUID, UUID> rifts = new HashMap<>();
+        places.forEach((owner, place) -> rifts.put(owner, place.rift()));
+        return rifts;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
